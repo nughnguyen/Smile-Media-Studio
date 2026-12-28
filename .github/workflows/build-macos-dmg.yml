@@ -1,0 +1,156 @@
+name: Build Smile Media Studio Release (Windows x64 + macOS Apple Silicon & Intel)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (Windows x64)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies & portable static FFmpeg
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -c "import shutil, pathlib, imageio_ffmpeg; b = pathlib.Path('bin'); b.mkdir(exist_ok=True); dst = b / 'ffmpeg.exe'; shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), dst); print('Staged static ffmpeg.exe:', dst)"
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") -and -not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Run automated pytest suite on Windows
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          pytest -q tests
+
+      - name: Build SmileMediaStudio.exe, Portable ZIP & Inno Setup Installer
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python build_exe.py --clean --require-setup
+
+      - name: Upload Windows Setup EXE & Portable ZIP Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmileMediaStudio-Windows-x64
+          path: |
+            dist/SmileMediaStudio-Windows-x64-Setup.exe
+            dist/SmileMediaStudio-Windows-x64-Portable.zip
+          if-no-files-found: error
+
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch_label: AppleSilicon-arm64
+          - runner: macos-15-intel
+            arch_label: Intel-x86_64
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies & portable static FFmpeg
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -c "import shutil, pathlib, imageio_ffmpeg; b = pathlib.Path('bin'); b.mkdir(exist_ok=True); dst = b / 'ffmpeg'; shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), dst); dst.chmod(0o755); print('Staged static ffmpeg:', dst)"
+
+      - name: Run automated pytest suite on macOS
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          pytest -q tests
+
+      - name: Build SmileMediaStudio.app and DMG installer
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python build_macos_app.py --clean
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmileMediaStudio-macOS-${{ matrix.arch_label }}
+          path: dist/SmileMediaStudio-macOS-*.dmg
+          if-no-files-found: error
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all compiled Windows & macOS installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release_packages
+          merge-multiple: true
+
+      - name: List unified release packages
+        run: ls -lh release_packages/
+
+      - name: Publish Smile Media Studio Release v2.2.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.2.0
+          name: "Smile Media Studio v2.2.0 — AI video and multi-platform scheduling"
+          make_latest: "true"
+          body: |
+            ## ⚡ Mới Trong Bản v2.1.0 — Kho Tuyệt Kỹ Làm Video AI Toàn Mạng (GitHub & Diễn Đàn)
+            - **16 Tuyệt Kỹ Sản Xuất + 16 Ống Kính Đạo Diễn Kinh Điển (`DirectorSKILL`) + 12 Mồi Câu Viral 2 Giây Đầu (`Scroll-Stopper Hooks`) + 20 Khuôn Kịch Bản**.
+            - **Bác Sĩ Chẩn Đoán & Nâng Cấp Prompt AI (`visual-skills` + `Rylaispirit` + Quy tắc trừ `I2V Subtraction`):** Tự phát hiện xung đột góc máy, mâu thuẫn ánh sáng/thời tiết và viết lại chuẩn 5 tầng điện ảnh `Mx-Shell`.
+            - **Mổ Xẻ & Clone Video Viral `.MP4` (`video-prompt-reverse` ZNCC):** Tách tự động từng cú cắt máy, lọc nhiễu chớp Flash, đo chuyển động camera + ánh sáng, trích khung hình đầu–cuối nét nhất, xuất bảng Storyboard Contact Sheet và 1-click đẩy toàn bộ phân cảnh vào hàng đợi để Clone bằng `@Nhân vật` của bạn.
+            - **Thiết Kế Cú Máy Bay FPV One-Take & Điểm Dừng `1..N` (`fpv-immersive-video-prompting`) + Bảng Nhân Vật 3 Góc + Nạp Vĩnh Viễn Mọi Tệp `SKILL.md` Cộng Đồng**.
+            - **Hậu Kỳ Điện Ảnh Nâng Cấp (`MoneyPrinterTurbo` + `r/aifilmmaking`):** 12 hiệu ứng chuyển cảnh `xfade` (kèm đảo tự động theo nhịp), màu phim nhựa **Kodak 35mm + Hạt phim mịn** che chất nhựa AI, Hollywood Teal & Orange, Wong Kar-wai Neon và chuẩn màu phát sóng **BT.709**.
+
+            ---
+
+            ## 🪟 Bộ Cài Đặt Windows 10 / Windows 11 (64-bit)
+            - **`SmileMediaStudio-Windows-x64-Setup.exe`** *(Khuyên dùng)*: Bộ cài Smile Media Studio cho Windows.
+            - **`SmileMediaStudio-Windows-x64-Portable.zip`**: Bản giải nén chạy ngay (`SmileMediaStudio\SmileMediaStudio.exe`).
+
+            ---
+
+            ## 🍎 Bộ Cài Đặt macOS (Apple Silicon M1–M4 & Intel)
+            - **`SmileMediaStudio-macOS-AppleSilicon-arm64.dmg`**: Dành cho máy Mac Apple Silicon.
+            - **`SmileMediaStudio-macOS-Intel-x86_64.dmg`**: Dành cho máy Mac Intel.
+
+            **Hướng dẫn mở lần đầu trên Mac (10 giây):**
+            1. Mở file `.dmg`, kéo **SmileMediaStudio.app** vào **Applications**.
+            2. Chạy script mở khóa đi kèm nếu macOS yêu cầu.
+
+            ---
+
+            ### Lưu ý chung khi sử dụng (Windows & macOS)
+            - Bắt buộc bật **VPN bất kỳ kết nối ra ngoài Việt Nam** (Singapore, Mỹ, Nhật, Hàn...) để mở khóa giao diện và nhập dàn tài khoản Muse.
+          files: |
+            release_packages/SmileMediaStudio-Windows-x64-Setup.exe
+            release_packages/SmileMediaStudio-Windows-x64-Portable.zip
+            release_packages/SmileMediaStudio-macOS-AppleSilicon-arm64.dmg
+            release_packages/SmileMediaStudio-macOS-Intel-x86_64.dmg
+          overwrite_files: true

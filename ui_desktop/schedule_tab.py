@@ -1,0 +1,778 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import date, time
+from pathlib import Path
+from uuid import uuid4
+
+from PySide6.QtCore import Qt, QDate, QTime, QTimer, QProcess
+from PySide6.QtWidgets import (
+    QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QFileDialog, QFrame, QHBoxLayout,
+    QGridLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
+    QSizePolicy, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTimeEdit,
+    QInputDialog,
+    QVBoxLayout, QWidget,
+)
+
+from core.context import StudioContext
+from core.database import MediaAsset, PublisherAccount, ScheduledPost
+from engine.publishing import PublishingService
+from engine.platforms import platform_capabilities
+from ui_desktop.async_runner import AsyncioEngineRunner
+from ui_desktop.design_tokens import ACCENT, ACCENT_YELLOW, BORDER, MUTED, SURFACE, TEXT
+from ui_desktop.theme import apply_studio_theme
+from ui_desktop.muse_profiles import locate_chrome
+
+
+class ScheduleTab(QWidget):
+    """Responsive two-column publishing workspace."""
+
+    def __init__(self, ctx: StudioContext, runner: AsyncioEngineRunner, notify_cb, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.ctx, self.runner, self.notify = ctx, runner, notify_cb
+        self.service = PublishingService(ctx.config, ctx.db, ctx.crypto)
+        self.media: list[MediaAsset] = []
+        self.accounts: list[PublisherAccount] = []
+        self.posts: list[ScheduledPost] = []
+        self._busy = False
+        self.setObjectName("SmileScheduleTab")
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea(self)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        outer.addWidget(self.scroll)
+
+        page = QWidget()
+        page.setObjectName("SchedulePage")
+        page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        root = QVBoxLayout(page)
+        root.setContentsMargins(12, 10, 12, 12)
+        root.setSpacing(8)
+
+        hero = QFrame()
+        hero.setObjectName("StepConnect")
+        hero_layout = QVBoxLayout(hero)
+        hero_layout.setContentsMargins(14, 9, 14, 9)
+        hero_layout.setSpacing(2)
+        title = QLabel("Lên lịch đăng")
+        title.setObjectName("PageTitle")
+        title.setStyleSheet("font-size: 18px; font-weight: 800;")
+        subtitle = QLabel("Nhập video, chia ngày đăng và gửi lịch lên Fanpage.")
+        subtitle.setObjectName("PageSubtitle")
+        subtitle.setWordWrap(True)
+        hero_layout.addWidget(title)
+        hero_layout.addWidget(subtitle)
+        overview = QHBoxLayout()
+        overview.setSpacing(8)
+        overview.addWidget(hero, 2)
+        self.video_count_value = self._summary_card("Video đã chọn", "0", "StepVideos")
+        self.scheduled_count_value = self._summary_card("Lịch đang chờ", "0", "StepPlan")
+        overview.addWidget(self.video_count_value._summary_frame, 1)
+        overview.addWidget(self.scheduled_count_value._summary_frame, 1)
+        root.addLayout(overview)
+
+        self.vpn_notice = QLabel()
+        self.vpn_notice.setObjectName("VpnNotice")
+        self.vpn_notice.setWordWrap(True)
+        self.vpn_notice.setStyleSheet(
+            f"background:{ACCENT_YELLOW}; color:{TEXT}; border:3px solid {BORDER}; "
+            "border-radius:5px; padding:6px 10px; font-weight:600;"
+        )
+        root.addWidget(self.vpn_notice)
+        self._refresh_vpn_notice()
+        self._vpn_timer = QTimer(self)
+        self._vpn_timer.timeout.connect(self._refresh_vpn_notice)
+        self._vpn_timer.start(5000)
+
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setHandleWidth(12)
+        root.addWidget(self.splitter, 1)
+
+        self.left_panel = QWidget()
+        self.left_panel.setMinimumWidth(0)
+        self.left_layout = QGridLayout(self.left_panel)
+        self.left_layout.setContentsMargins(0, 0, 0, 0)
+        self.left_layout.setHorizontalSpacing(8)
+        self.left_layout.setVerticalSpacing(8)
+
+        self._build_connection_step()
+        self._build_video_step()
+        self._build_planning_step()
+        self.left_layout.addWidget(self.connection_card, 0, 0)
+        self.left_layout.addWidget(self.video_card, 0, 1)
+        self.left_layout.addWidget(self.planning_card, 1, 0, 1, 2)
+        self.left_layout.setColumnStretch(0, 4)
+        self.left_layout.setColumnStretch(1, 6)
+        self.left_layout.setRowStretch(0, 5)
+        self.left_layout.setRowStretch(1, 4)
+        self.splitter.addWidget(self.left_panel)
+
+        self._build_schedule_panel()
+        self.splitter.addWidget(self.schedule_panel)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 2)
+        self.splitter.setSizes([600, 400])
+
+        self.scroll.setWidget(page)
+        self.refresh_data()
+        apply_studio_theme(self)
+
+    @staticmethod
+    def _summary_card(title: str, value: str, object_name: str) -> QLabel:
+        card = QFrame()
+        card.setObjectName(object_name)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(10, 7, 10, 7)
+        layout.setSpacing(1)
+        caption = QLabel(title)
+        caption.setStyleSheet("font-size: 11px; font-weight: 700;")
+        result = QLabel(value)
+        result.setStyleSheet("font-size: 22px; font-weight: 900;")
+        layout.addWidget(caption)
+        layout.addWidget(result, 1)
+        result._summary_frame = card
+        return result
+
+    @staticmethod
+    def _card(title: str, step: str | None = None, object_name: str = "Card") -> tuple[QFrame, QVBoxLayout]:
+        card = QFrame()
+        card.setObjectName(object_name)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(12, 10, 12, 11)
+        layout.setSpacing(7)
+        heading_row = QHBoxLayout()
+        heading = QLabel(title)
+        heading.setObjectName("SectionTitle")
+        heading.setStyleSheet("font-size: 15px; font-weight: 750;")
+        if step and object_name not in {"StepConnect", "StepVideos", "StepPlan"}:
+            badge = QLabel(step)
+            badge.setStyleSheet(
+                f"background:{ACCENT}; color:{TEXT}; border:2px solid {BORDER}; "
+                "border-radius:4px; padding:3px 8px; font-weight:800;"
+            )
+            heading_row.addWidget(badge)
+        heading_row.addWidget(heading, 1)
+        layout.addLayout(heading_row)
+        return card, layout
+
+    @staticmethod
+    def _field(label: str, widget: QWidget) -> QVBoxLayout:
+        layout = QVBoxLayout()
+        layout.setSpacing(5)
+        caption = QLabel(label)
+        caption.setObjectName("FieldLabel")
+        layout.addWidget(caption)
+        widget.setMinimumHeight(42)
+        layout.addWidget(widget)
+        return layout
+
+    def _build_connection_step(self) -> None:
+        card, layout = self._card("Kết nối Fanpage", "01", "StepConnect")
+        self.connection_card = card
+        info = QLabel(
+            "Dùng Page access token của bạn với quyền pages_manage_posts, "
+            "pages_read_engagement và pages_show_list. Token được mã hóa cục bộ."
+        )
+        info.setObjectName("PageSubtitle")
+        info.setWordWrap(True)
+        info.setToolTip(info.text())
+        info.setText("Page access token được mã hóa cục bộ.")
+        layout.addWidget(info)
+
+        self.page_id = QLineEdit()
+        self.page_id.setPlaceholderText("Nhập Page ID")
+        layout.addLayout(self._field("Page ID", self.page_id))
+
+        token_row = QHBoxLayout()
+        token_row.setSpacing(8)
+        self.page_token = QLineEdit()
+        self.page_token.setPlaceholderText("Dán Page access token")
+        self.page_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.page_token.setMinimumHeight(42)
+        token_row.addWidget(self.page_token, 1)
+        self.page_show = QPushButton("Hiện")
+        self.page_show.setMinimumHeight(42)
+        self.page_show.clicked.connect(self._toggle_token)
+        token_row.addWidget(self.page_show)
+        token_field = QVBoxLayout()
+        token_field.setSpacing(5)
+        token_label = QLabel("Page access token")
+        token_label.setObjectName("FieldLabel")
+        token_field.addWidget(token_label)
+        token_field.addLayout(token_row)
+        layout.addLayout(token_field)
+
+        self.connect_button = QPushButton("Xác thực và kết nối")
+        self.connect_button.setObjectName("BtnSecondary")
+        self.connect_button.setMinimumHeight(42)
+        self.connect_button.clicked.connect(self._connect_page)
+        layout.addWidget(self.connect_button)
+        self.add_social_button = QPushButton("Thêm tài khoản khác bằng Chrome")
+        self.add_social_button.setObjectName("BtnSecondary")
+        self.add_social_button.setMinimumHeight(40)
+        self.add_social_button.setToolTip("Mở một hồ sơ Chrome riêng để bạn tự đăng nhập. Hồ sơ được lưu cục bộ; tính năng đăng tự động phụ thuộc API của từng nền tảng.")
+        self.add_social_button.clicked.connect(self._add_social_account)
+        layout.addWidget(self.add_social_button)
+
+        platforms = QLabel("\n".join(
+            f"{item.label}: {'Đã bật' if item.automated_publishing else item.setup}"
+            for item in platform_capabilities()
+        ))
+        platforms.setObjectName("PageSubtitle")
+        platforms.setWordWrap(True)
+        platforms.setToolTip(platforms.text())
+        platforms.setText("Fanpage sẵn sàng khi kết nối; nền tảng khác cần API và cấu hình riêng.")
+        layout.addWidget(platforms)
+
+    def _build_video_step(self) -> None:
+        card, layout = self._card("Chọn video", "02", "StepVideos")
+        self.video_card = card
+        self.import_button = QPushButton("＋  Thêm nhiều video")
+        self.import_button.setObjectName("BtnSecondary")
+        self.import_button.setMinimumHeight(42)
+        self.import_button.clicked.connect(self._import_videos)
+        layout.addWidget(self.import_button)
+
+        self.media_stack = QStackedWidget()
+        self.media_empty = QLabel("Chưa có video. Thêm MP4 hoặc MOV để bắt đầu.")
+        self.media_empty.setObjectName("PageSubtitle")
+        self.media_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.media_empty.setWordWrap(True)
+        self.media_empty.setMinimumHeight(96)
+        self.media_stack.addWidget(self.media_empty)
+
+        self.media_table = QTableWidget(0, 4)
+        self.media_table.setHorizontalHeaderLabels(["Chọn", "Video", "Dung lượng", "Đã thêm"])
+        self.media_table.horizontalHeader().setStretchLastSection(True)
+        self.media_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.media_table.setMinimumHeight(150)
+        self.media_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.media_stack.addWidget(self.media_table)
+        self.media_table.itemChanged.connect(self._update_summary_counts)
+        layout.addWidget(self.media_stack, 1)
+
+    def _build_planning_step(self) -> None:
+        card, layout = self._card("Chia lịch", "03", "StepPlan")
+        self.planning_card = card
+        self.account_combo = QComboBox()
+        self.account_combo.setObjectName("FanpageCombo")
+        self.account_combo.setPlaceholderText("Chọn Fanpage")
+        self.account_combo.setMinimumWidth(0)
+        account_row = QHBoxLayout()
+        account_row.setSpacing(8)
+        account_row.addLayout(self._field("Fanpage", self.account_combo), 1)
+        self.disconnect_button = QPushButton("Ngắt Page")
+        self.disconnect_button.setMinimumHeight(34)
+        self.disconnect_button.clicked.connect(self._disconnect_page)
+        dates = QHBoxLayout()
+        dates.setSpacing(9)
+        self.start_date = QDateEdit(QDate.currentDate().addDays(1))
+        self.start_date.setCalendarPopup(True)
+        self.start_date.setDisplayFormat("dd/MM/yyyy")
+        self.end_date = QDateEdit(QDate.currentDate().addDays(30))
+        self.end_date.setCalendarPopup(True)
+        self.end_date.setDisplayFormat("dd/MM/yyyy")
+        self.post_time = QTimeEdit(QTime(18, 30))
+        self.post_time.setDisplayFormat("HH:mm")
+        self.post_time.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        for label, widget in (("Từ ngày", self.start_date), ("Đến ngày", self.end_date), ("Giờ Việt Nam", self.post_time)):
+            dates.addLayout(self._field(label, widget), 1)
+        fields_row = QHBoxLayout()
+        fields_row.setSpacing(8)
+        fields_row.addLayout(account_row, 2)
+        fields_row.addLayout(dates, 5)
+        layout.addLayout(fields_row)
+
+        self.caption = QPlainTextEdit()
+        self.caption.setPlaceholderText("Caption dùng chung cho các video đã chọn")
+        self.caption.setMinimumHeight(44)
+        self.caption.setMaximumHeight(54)
+        self.caption.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        caption_field = QVBoxLayout()
+        caption_field.setSpacing(5)
+        caption_label = QLabel("Caption")
+        caption_label.setObjectName("FieldLabel")
+        caption_field.addWidget(caption_label)
+        caption_field.addWidget(self.caption)
+        caption_row = QHBoxLayout()
+        caption_row.setSpacing(8)
+        caption_row.addLayout(caption_field, 1)
+
+        self.muse_caption_button = QPushButton("Muse gợi ý caption + giờ")
+        self.muse_caption_button.setObjectName("BtnSecondary")
+        self.muse_caption_button.setMinimumHeight(42)
+        self.muse_caption_button.setToolTip("Gửi từng video đã chọn lên Muse để phân tích. Muse trả caption và thời điểm; app tạo lịch theo từng kết quả.")
+        self.muse_caption_button.clicked.connect(self._suggest_with_muse)
+
+        self.plan_button = QPushButton("Rải lịch đều cho video đã chọn")
+        self.plan_button.setObjectName("Primary")
+        self.plan_button.setMinimumHeight(42)
+        self.plan_button.clicked.connect(self._make_schedule)
+        caption_row.addWidget(self.muse_caption_button, 0, Qt.AlignmentFlag.AlignTop)
+        caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(caption_row)
+        layout.addStretch(1)
+
+    def _build_schedule_panel(self) -> None:
+        self.schedule_panel = QFrame()
+        self.schedule_panel.setObjectName("SchedulePanel")
+        self.schedule_panel.setMinimumWidth(0)
+        self.schedule_panel.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        layout = QVBoxLayout(self.schedule_panel)
+        layout.setContentsMargins(16, 14, 16, 15)
+        layout.setSpacing(10)
+
+        title_row = QHBoxLayout()
+        title = QLabel("Lịch đã tạo")
+        title.setObjectName("SectionTitle")
+        title.setStyleSheet("font-size: 16px; font-weight: 800;")
+        title_row.addWidget(title)
+        title_row.addStretch(1)
+        self.open_profile_button = QPushButton("Mở hồ sơ Chrome")
+        self.open_profile_button.clicked.connect(self._open_selected_profile)
+        title_row.addWidget(self.open_profile_button)
+        title_row.addWidget(self.disconnect_button)
+        layout.addLayout(title_row)
+
+        actions = QVBoxLayout()
+        actions.setSpacing(7)
+        self.delete_button = QPushButton("Xóa lịch chờ")
+        self.delete_button.clicked.connect(self._delete_selected)
+        self.send_button = QPushButton("Gửi lịch đã chọn")
+        self.send_button.clicked.connect(self._send_selected)
+        self.send_all_button = QPushButton("Gửi tất cả lịch chờ")
+        self.send_all_button.setObjectName("BtnSecondary")
+        self.send_all_button.clicked.connect(self._send_all)
+        actions.addWidget(self.delete_button)
+        actions.addWidget(self.send_button)
+        actions.addWidget(self.send_all_button)
+        layout.addLayout(actions)
+
+        self.schedule_stack = QStackedWidget()
+        self.schedule_empty = QLabel("Chưa có lịch. Chọn video, chọn Fanpage và tạo lịch ở cột bên trái.")
+        self.schedule_empty.setObjectName("PageSubtitle")
+        self.schedule_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.schedule_empty.setWordWrap(True)
+        self.schedule_empty.setMinimumHeight(130)
+        self.schedule_stack.addWidget(self.schedule_empty)
+
+        self.schedule_table = QTableWidget(0, 5)
+        self.schedule_table.setHorizontalHeaderLabels(["Thời gian", "Video", "Fanpage", "Caption", "Trạng thái"])
+        self.schedule_table.horizontalHeader().setStretchLastSection(True)
+        self.schedule_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.schedule_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.schedule_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.schedule_stack.addWidget(self.schedule_table)
+        layout.addWidget(self.schedule_stack, 1)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        orientation = Qt.Orientation.Vertical if self.width() < 1050 else Qt.Orientation.Horizontal
+        if self.splitter.orientation() != orientation:
+            self.splitter.setOrientation(orientation)
+            if orientation == Qt.Orientation.Horizontal:
+                self.splitter.setSizes([self.width() * 3 // 5, self.width() * 2 // 5])
+            else:
+                self.splitter.setSizes([590, 590])
+        narrow = self.width() < 1050
+        if getattr(self, "_compact_layout", None) != narrow:
+            if narrow:
+                self.left_layout.addWidget(self.connection_card, 0, 0)
+                self.left_layout.addWidget(self.video_card, 1, 0)
+                self.left_layout.addWidget(self.planning_card, 2, 0)
+                self.left_layout.setColumnStretch(0, 1)
+                self.left_layout.setColumnStretch(1, 0)
+                for row in range(3):
+                    self.left_layout.setRowStretch(row, 0)
+            else:
+                self.left_layout.addWidget(self.connection_card, 0, 0)
+                self.left_layout.addWidget(self.video_card, 0, 1)
+                self.left_layout.addWidget(self.planning_card, 1, 0, 1, 2)
+                self.left_layout.setColumnStretch(0, 4)
+                self.left_layout.setColumnStretch(1, 6)
+                self.left_layout.setRowStretch(0, 5)
+                self.left_layout.setRowStretch(1, 4)
+            self._compact_layout = narrow
+
+    def _refresh_vpn_notice(self) -> None:
+        result = self.ctx.vpn.last_exit_result
+        safe = bool(result and result.ok and self.ctx.vpn._is_valid_exit(result) and not self.ctx.vpn.kill_switch_active)
+        self.vpn_notice.setVisible(not safe)
+        if not safe:
+            self.vpn_notice.setText(
+                "Bạn đang ở tab Lên lịch đăng. Kết nối và xác thực VPN để dùng tab Tạo video AI."
+            )
+
+    def _toggle_token(self) -> None:
+        visible = self.page_token.echoMode() == QLineEdit.EchoMode.Password
+        self.page_token.setEchoMode(QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password)
+        self.page_show.setText("Ẩn" if visible else "Hiện")
+
+    def refresh_data(self) -> None:
+        self.media, self.accounts, self.posts = self.service.list_data()
+        self.media_table.setRowCount(len(self.media))
+        for row, asset in enumerate(self.media):
+            check = QTableWidgetItem()
+            check.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
+            check.setCheckState(Qt.CheckState.Unchecked)
+            check.setData(Qt.ItemDataRole.UserRole, asset.id)
+            self.media_table.setItem(row, 0, check)
+            self.media_table.setItem(row, 1, QTableWidgetItem(asset.file_name))
+            self.media_table.setItem(row, 2, QTableWidgetItem(f"{asset.file_size / 1024 / 1024:.1f} MB"))
+            self.media_table.setItem(row, 3, QTableWidgetItem(asset.added_at.astimezone().strftime("%d/%m/%Y %H:%M")))
+        self.media_stack.setCurrentIndex(1 if self.media else 0)
+
+        selected_id = self.account_combo.currentData()
+        self.account_combo.clear()
+        for account in self.accounts:
+            platform = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân", "instagram": "Instagram", "tiktok": "TikTok", "x": "X"}.get(account.platform, account.platform)
+            mode = "API" if account.auth_mode == "official_api" else "Chrome · chỉ phiên"
+            self.account_combo.addItem(f"{account.display_name} — {platform} ({mode})", account.id)
+        index = self.account_combo.findData(selected_id)
+        if index >= 0:
+            self.account_combo.setCurrentIndex(index)
+
+        self.schedule_table.setRowCount(len(self.posts))
+        media_by_id = {item.id: item for item in self.media}
+        accounts_by_id = {item.id: item for item in self.accounts}
+        for row, post in enumerate(self.posts):
+            values = [
+                post.scheduled_at.astimezone().strftime("%d/%m/%Y %H:%M"),
+                media_by_id.get(post.media_id).file_name if post.media_id in media_by_id else "Video đã bị xóa",
+                accounts_by_id.get(post.account_id).display_name if post.account_id in accounts_by_id else "Page đã gỡ",
+                post.caption,
+                {"planned": "Chờ gửi", "uploading": "Đang tải", "scheduled": "Đã lên Meta", "published": "Đã đăng", "failed": f"Lỗi: {post.error or 'không rõ'}"}.get(post.status, post.status),
+            ]
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setData(Qt.ItemDataRole.UserRole, post.id)
+                self.schedule_table.setItem(row, col, item)
+        self.schedule_stack.setCurrentIndex(1 if self.posts else 0)
+        self.media_table.resizeColumnsToContents()
+        self.schedule_table.resizeColumnsToContents()
+        self._update_action_states()
+        self._update_summary_counts()
+
+    def _update_action_states(self) -> None:
+        has_posts = bool(self.posts)
+        has_pending = any(post.status == "planned" for post in self.posts)
+        self.delete_button.setEnabled(has_posts)
+        self.send_button.setEnabled(has_pending)
+        self.send_all_button.setEnabled(has_pending)
+
+    def _update_summary_counts(self, *_args) -> None:
+        selected = sum(
+            1
+            for row in range(self.media_table.rowCount())
+            if self.media_table.item(row, 0) is not None
+            and self.media_table.item(row, 0).checkState() == Qt.CheckState.Checked
+        )
+        waiting = sum(1 for post in self.posts if post.status == "planned")
+        self.video_count_value.setText(str(selected))
+        self.scheduled_count_value.setText(str(waiting))
+
+    def _import_videos(self) -> None:
+        files, _ = QFileDialog.getOpenFileNames(self, "Chọn video", "", "Video (*.mp4 *.mov)")
+        if not files:
+            return
+        self.import_button.setEnabled(False)
+
+        async def work():
+            return await asyncio.to_thread(self.service.import_videos, files)
+
+        def done(result):
+            self.import_button.setEnabled(True)
+            self.refresh_data()
+            imported, duplicates, rejected = result
+            message = f"Đã thêm {imported} video; bỏ qua {duplicates} video trùng."
+            if rejected:
+                message += " File không nhận: " + ", ".join(rejected)
+            QMessageBox.information(self, "Đã nhập video", message)
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda exc: (self.import_button.setEnabled(True), QMessageBox.warning(self, "Không nhập được video", str(exc))),
+        )
+
+    def _connect_page(self) -> None:
+        page_id, token = self.page_id.text().strip(), self.page_token.text().strip()
+        if not page_id or not token:
+            QMessageBox.warning(self, "Thiếu thông tin", "Nhập Page ID và Page access token của chính chủ.")
+            return
+        self.connect_button.setEnabled(False)
+
+        async def work():
+            return await asyncio.to_thread(self.service.connect_facebook_page, page_id, token)
+
+        def done(account):
+            self.connect_button.setEnabled(True)
+            self.page_id.clear()
+            self.page_token.clear()
+            self.refresh_data()
+            self.notify(f"Đã kết nối Fanpage {account.display_name}.")
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda exc: (self.connect_button.setEnabled(True), QMessageBox.warning(self, "Kết nối thất bại", str(exc))),
+        )
+
+    def _add_social_account(self) -> None:
+        platforms = [
+            ("TikTok", "tiktok", "https://www.tiktok.com/"),
+            ("Instagram", "instagram", "https://www.instagram.com/"),
+            ("X", "x", "https://x.com/"),
+            ("Facebook cá nhân", "facebook_personal", "https://www.facebook.com/"),
+        ]
+        label, accepted = QInputDialog.getItem(
+            self, "Thêm tài khoản mạng xã hội", "Nền tảng", [item[0] for item in platforms], 0, False
+        )
+        if not accepted:
+            return
+        name, accepted = QInputDialog.getText(self, "Tên tài khoản", "Tên gợi nhớ cho tài khoản")
+        if not accepted:
+            return
+        _, platform_key, url = next(item for item in platforms if item[0] == label)
+        chrome = locate_chrome()
+        if chrome is None:
+            QMessageBox.warning(self, "Không tìm thấy Chrome", "Cài Google Chrome rồi thử lại.")
+            return
+        account_key = uuid4().hex
+        profile_dir = self.ctx.config.storage_path / "publisher_profiles" / f"{platform_key}_{account_key}"
+        try:
+            profile_dir.mkdir(parents=True, exist_ok=True)
+            launched = QProcess.startDetached(
+                str(chrome), [f"--user-data-dir={profile_dir}", "--no-first-run", "--new-window", url]
+            )
+            if isinstance(launched, tuple):
+                launched = launched[0]
+            if not launched:
+                raise RuntimeError("Chrome không khởi chạy được với hồ sơ riêng.")
+            self.service.save_browser_profile_account(
+                platform_key, account_key, name.strip() or label, str(profile_dir)
+            )
+            self.refresh_data()
+            QMessageBox.information(
+                self, "Đã mở hồ sơ Chrome riêng",
+                f"Đăng nhập {label} trong cửa sổ Chrome vừa mở. Chrome tự lưu phiên trong hồ sơ riêng này. "
+                "Tài khoản đã được thêm vào danh sách; hồ sơ Chrome chưa cấp quyền đăng tự động. "
+                "Đăng tự động hiện chỉ có Fanpage đã kết nối bằng Page access token.",
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Không thêm được tài khoản", str(exc))
+
+    def _open_selected_profile(self) -> None:
+        account_id = self.account_combo.currentData()
+        account = next((item for item in self.accounts if item.id == account_id), None)
+        if account is None or not account.profile_dir:
+            QMessageBox.information(self, "Chưa có hồ sơ Chrome", "Tài khoản đã chọn không lưu hồ sơ Chrome riêng.")
+            return
+        chrome = locate_chrome()
+        if chrome is None:
+            QMessageBox.warning(self, "Không tìm thấy Chrome", "Cài Google Chrome rồi thử lại.")
+            return
+        profile_dir = Path(account.profile_dir)
+        if not profile_dir.is_dir():
+            QMessageBox.warning(self, "Không tìm thấy hồ sơ", "Thư mục hồ sơ Chrome đã bị xóa hoặc chuyển vị trí.")
+            return
+        launched = QProcess.startDetached(
+            str(chrome), [f"--user-data-dir={profile_dir}", "--no-first-run", "--new-window"]
+        )
+        if isinstance(launched, tuple):
+            launched = launched[0]
+        if not launched:
+            QMessageBox.warning(self, "Không mở được Chrome", "Chrome không khởi chạy được với hồ sơ đã lưu.")
+
+    def _disconnect_page(self) -> None:
+        account_id = self.account_combo.currentData()
+        if account_id is None:
+            return
+        answer = QMessageBox.question(self, "Ngắt Fanpage", "Ngắt kết nối Page đã chọn?")
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.service.disconnect_page(int(account_id))
+            self.refresh_data()
+        except Exception as exc:
+            QMessageBox.warning(self, "Chưa thể ngắt Page", str(exc))
+
+    def _delete_selected(self) -> None:
+        ids = self._selected_post_ids()
+        if not ids:
+            QMessageBox.information(self, "Chọn lịch", "Chọn một hoặc nhiều lịch trước.")
+            return
+        try:
+            for post_id in ids:
+                self.service.delete_planned_post(post_id)
+            self.refresh_data()
+        except Exception as exc:
+            QMessageBox.warning(self, "Không xóa được lịch", str(exc))
+
+    def _selected_post_ids(self) -> list[int]:
+        ids = []
+        for row in sorted({item.row() for item in self.schedule_table.selectedItems()}):
+            cell = self.schedule_table.item(row, 0)
+            if cell is not None:
+                ids.append(int(cell.data(Qt.ItemDataRole.UserRole)))
+        return ids
+
+    def _make_schedule(self) -> None:
+        account_id = self.account_combo.currentData()
+        selected = [
+            self.media_table.item(row, 0)
+            for row in range(self.media_table.rowCount())
+            if self.media_table.item(row, 0).checkState() == Qt.CheckState.Checked
+        ]
+        media_ids = [int(item.data(Qt.ItemDataRole.UserRole)) for item in selected]
+        if account_id is None:
+            QMessageBox.warning(self, "Chưa kết nối Fanpage", "Kết nối Fanpage trước khi xếp lịch.")
+            return
+        start = self.start_date.date().toPython()
+        end = self.end_date.date().toPython()
+        qtime = self.post_time.time()
+        try:
+            created, skipped = self.service.schedule(
+                media_ids, int(account_id), start, end, time(qtime.hour(), qtime.minute()), self.caption.toPlainText()
+            )
+            self.refresh_data()
+            QMessageBox.information(self, "Đã xếp lịch", f"Đã xếp {created} video; bỏ qua {skipped} video đã có lịch cho Page này.")
+        except Exception as exc:
+            QMessageBox.warning(self, "Không tạo được lịch", str(exc))
+
+    def _suggest_with_muse(self) -> None:
+        account_id = self.account_combo.currentData()
+        selected_ids = [
+            int(item.data(Qt.ItemDataRole.UserRole))
+            for row in range(self.media_table.rowCount())
+            if (item := self.media_table.item(row, 0)) is not None
+            and item.checkState() == Qt.CheckState.Checked
+        ]
+        if account_id is None:
+            QMessageBox.warning(self, "Chưa chọn tài khoản", "Kết nối và chọn tài khoản đích trước khi tạo lịch.")
+            return
+        target = next((item for item in self.accounts if item.id == account_id), None)
+        if target is None or target.platform != "facebook_page" or target.auth_mode != "official_api":
+            QMessageBox.information(
+                self, "Kênh này chưa tự đăng được",
+                "Muse có thể phân tích clip, nhưng app hiện chỉ gửi lịch tự động qua API Fanpage đã kết nối. "
+                "TikTok, Instagram, X và Facebook cá nhân mới lưu hồ sơ Chrome; chưa có quyền/API đăng bài trong app.",
+            )
+            return
+        if not selected_ids:
+            QMessageBox.warning(self, "Chưa chọn video", "Chọn ít nhất một video để gửi Muse phân tích.")
+            return
+        if self.ctx.config.use_mock_muse:
+            QMessageBox.information(self, "Muse đang ở chế độ giả lập", "Tắt USE_MOCK_MUSE và đăng nhập tài khoản Muse để phân tích video thật.")
+            return
+        selected_set = set(selected_ids)
+        assets = [asset for asset in self.media if asset.id in selected_set]
+        self.muse_caption_button.setEnabled(False)
+        self.muse_caption_button.setText("Muse đang phân tích…")
+
+        async def work():
+            suggestions = []
+            for asset in assets:
+                lease = await self.ctx.pool.acquire_account(allow_zero_credits=True)
+                if lease is None:
+                    raise RuntimeError("Không có tài khoản Muse đã đăng nhập để phân tích video.")
+                try:
+                    answer = await self.ctx.client.analyze_video_for_caption(
+                        lease.account, asset.file_path, asset.file_name
+                    )
+                finally:
+                    await lease.release()
+                text = answer.strip()
+                if text.startswith("```"):
+                    text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+                start, end = text.find("{"), text.rfind("}")
+                if start < 0 or end <= start:
+                    raise ValueError(f"Muse trả về nội dung không đúng JSON cho {asset.file_name}: {answer[:300]}")
+                suggestion = json.loads(text[start:end + 1])
+                suggestion["media_id"] = int(asset.id)
+                suggestions.append(suggestion)
+            return suggestions
+
+        def done(suggestions):
+            self.muse_caption_button.setEnabled(True)
+            self.muse_caption_button.setText("Muse gợi ý caption + giờ")
+            try:
+                existing_post_ids = {post.id for post in self.posts if post.id is not None}
+                created, skipped = self.service.schedule_suggestions(suggestions, int(account_id))
+                if suggestions:
+                    self.caption.setPlainText(str(suggestions[0].get("caption", "")))
+                self.refresh_data()
+                media_ids = {int(item["media_id"]) for item in suggestions}
+                post_ids = [
+                    post.id for post in self.posts
+                    if post.id is not None and post.account_id == int(account_id)
+                    and post.id not in existing_post_ids and post.media_id in media_ids and post.status == "planned"
+                ]
+                QMessageBox.information(
+                    self, "Đã tạo lịch từ Muse",
+                    f"Đã tạo {created} lịch theo caption và giờ Muse trả về; bỏ qua {skipped} video đã có lịch. "
+                    "App sẽ gửi các lịch mới lên bộ lập lịch của Meta.",
+                )
+                if post_ids:
+                    self._send_post_ids(post_ids)
+            except Exception as exc:
+                QMessageBox.warning(self, "Muse đã phân tích nhưng chưa tạo lịch", str(exc))
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda exc: (
+                self.muse_caption_button.setEnabled(True),
+                self.muse_caption_button.setText("Muse gợi ý caption + giờ"),
+                QMessageBox.warning(self, "Không phân tích được video", str(exc)),
+            ),
+        )
+
+    def _send_selected(self) -> None:
+        self._send_post_ids(self._selected_post_ids())
+
+    def _send_all(self) -> None:
+        ids = [post.id for post in self.posts if post.status == "planned" and post.id is not None]
+        self._send_post_ids(ids)
+
+    def _send_post_ids(self, ids: list[int]) -> None:
+        if not ids:
+            QMessageBox.information(self, "Chọn lịch", "Chọn một hoặc nhiều dòng đang chờ gửi.")
+            return
+        posts_by_id = {post.id: post for post in self.posts}
+        ids = [post_id for post_id in ids if post_id in posts_by_id and posts_by_id[post_id].status == "planned"]
+        if not ids:
+            QMessageBox.information(self, "Không có lịch chờ", "Chỉ gửi được dòng có trạng thái Chờ gửi.")
+            return
+        self.send_button.setEnabled(False)
+        self.send_all_button.setEnabled(False)
+
+        async def work():
+            results = []
+            for post_id in ids:
+                try:
+                    result = await asyncio.to_thread(self.service.publish_scheduled, post_id)
+                    results.append((post_id, True, result))
+                except Exception as exc:
+                    results.append((post_id, False, str(exc)))
+            return results
+
+        def done(results):
+            self.refresh_data()
+            success = sum(1 for _, ok, _ in results if ok)
+            errors = [message for _, ok, message in results if not ok]
+            text = f"Meta đã nhận {success}/{len(results)} lịch."
+            if errors:
+                text += "\n\n" + "\n".join(errors[:3])
+            QMessageBox.information(self, "Kết quả gửi lịch", text)
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda exc: (
+                self.send_button.setEnabled(True), self.send_all_button.setEnabled(True),
+                QMessageBox.warning(self, "Lỗi gửi lịch", str(exc)),
+            ),
+        )

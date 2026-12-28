@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import base64
+from datetime import datetime, timezone
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+from typing import Any
+
+import httpx
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+
+from core.crypto import CryptoManager
+
+
+ACTIVATION_ENDPOINT = "https://script.google.com/macros/s/AKfycbxMP-I65C_GbzEd3mgpj40vXhqj6YyzoRRF_rl9RMVWgqiwVn9FlOmHwSDTWzM6TNu3/exec"
+LICENSE_PUBLIC_KEY = b"""-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwTDSO7CRcgUgnyCv+jB8
+q08M3PhpSUjpf92pBcOgjVlokWiJxfR1RQQYyB6vkHd8Zr5o92PxYCanQ7FDFzRP
+rp8P9BrkllakOvPy6iZtXUboJvntjwDWwguldN7rm3kkFtLOgc1Qxl6aCMMG1Jbg
+uWmS+XDENiIjze/4xPtQdf1tTZxrRGqiZTOILyeHTItGrWALOBvCWP0dol5FevL2
+6rX1ku3EQrW7vWNeG6dKPetQ7MQ163yQrC4p1i1Bs5i+YjvgPPupw9PlpOmW7Ptl
+H3Y/Es6JX8pUPRxCqMwEJqToJoalPqUXooHy6xL5YRDgZKasR5eW9N6bSMaxQJHP
+RQIDAQAB
+-----END PUBLIC KEY-----
+"""
+
+
+def machine_id() -> str:
+    """Stable, non-secret device identifier for one-device licenses."""
+    material = [platform.system(), platform.machine()]
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
+                material.append(str(winreg.QueryValueEx(key, "MachineGuid")[0]))
+        except OSError:
+            material.append(platform.node())
+    elif sys.platform == "darwin":
+        try:
+            out = subprocess.check_output(["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], timeout=3, text=True, stderr=subprocess.DEVNULL)
+            for line in out.splitlines():
+                if "IOPlatformUUID" in line:
+                    material.append(line.split('"')[-2])
+                    break
+        except Exception:
+            material.append(platform.node())
+    else:
+        for path in (Path("/etc/machine-id"), Path("/var/lib/dbus/machine-id")):
+            if path.is_file():
+                material.append(path.read_text(encoding="utf-8").strip())
+                break
+    material.append(str(uuid.getnode()))
+    return hashlib.sha256("|".join(material).encode("utf-8")).hexdigest()
+
+
+class LicenseClient:
+    def __init__(self, crypto: CryptoManager, cache_path: str | Path, device_id: str | None = None) -> None:
+        self.crypto = crypto
+        self.cache_path = Path(cache_path)
+        self.device_id = device_id or machine_id()
+        self._public_key = serialization.load_pem_public_key(LICENSE_PUBLIC_KEY)
+
+    def cached(self) -> dict[str, Any] | None:
+        if not self.cache_path.is_file():
+            return None
+        try:
+            encrypted = self.cache_path.read_text(encoding="utf-8")
+            envelope = json.loads(self.crypto.decrypt(encrypted) or "{}")
+            return self._verify(envelope)
+        except Exception:
+            return None
+
+    def has_access(self) -> bool:
+        payload = self.cached()
+        if not payload or payload.get("machineId") != self.device_id or payload.get("status") != "active":
+            return False
+        expires = payload.get("validUntil")
+        if not expires:
+            return str(payload.get("plan", "")).upper() in {"LIFETIME", "FOREVER"}
+        try:
+            return datetime.fromisoformat(str(expires).replace("Z", "+00:00")) > datetime.now(timezone.utc)
+        except ValueError:
+            return False
+
+    def revalidate(self) -> bool:
+        if not self.has_access():
+            return False
+        try:
+            self.check()
+            return self.has_access()
+        except ConnectionError:
+            # The cached RSA-signed license remains usable until its signed expiry while offline.
+            return self.has_access()
+        except Exception:
+            self.cache_path.unlink(missing_ok=True)
+            return False
+
+    def start_trial(self) -> dict[str, Any]:
+        return self._request({"action": "startTrial", "machineId": self.device_id})
+
+    def activate(self, key: str, full_name: str, phone: str) -> dict[str, Any]:
+        return self._request({"action": "activate", "machineId": self.device_id, "key": key.strip(), "fullName": full_name.strip(), "phone": phone.strip()})
+
+    def check(self) -> dict[str, Any]:
+        payload = self.cached()
+        if not payload:
+            raise ValueError("Chưa có giấy phép đã lưu trên thiết bị này.")
+        raw = json.loads(self.crypto.decrypt(self.cache_path.read_text(encoding="utf-8")) or "{}")
+        return self._request({"action": "check", "machineId": self.device_id, "key": raw.get("licenseKey", ""), "trial": bool(raw.get("trial"))})
+
+    def _request(self, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            response = httpx.post(ACTIVATION_ENDPOINT, json=body, timeout=20.0, follow_redirects=True)
+            response.raise_for_status()
+            envelope = response.json()
+            if envelope.get("ok") is False:
+                raise ValueError(str(envelope.get("error") or "Máy chủ không chấp nhận yêu cầu."))
+            payload = self._verify(envelope)
+            if payload.get("machineId") != self.device_id or payload.get("status") != "active":
+                raise ValueError("Giấy phép không dành cho thiết bị này hoặc đã bị thu hồi.")
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            local = {**envelope, "licenseKey": body.get("key", ""), "trial": body.get("action") == "startTrial" or bool(body.get("trial"))}
+            self.cache_path.write_text(self.crypto.encrypt(json.dumps(local, separators=(",", ":"))) or "", encoding="utf-8")
+            return payload
+        except httpx.HTTPError as exc:
+            raise ConnectionError("Không kết nối được máy chủ cấp phép. Kiểm tra mạng rồi thử lại.") from exc
+
+    def _verify(self, envelope: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(envelope, dict) or not isinstance(envelope.get("payload"), str) or not isinstance(envelope.get("signature"), str):
+            raise ValueError("Phản hồi cấp phép không hợp lệ.")
+        raw = envelope["payload"].encode("utf-8")
+        signature = base64.b64decode(envelope["signature"], validate=True)
+        self._public_key.verify(signature, raw, padding.PKCS1v15(), hashes.SHA256())
+        payload = json.loads(raw.decode("utf-8"))
+        if int(payload.get("schemaVersion", 0)) != 1:
+            raise ValueError("Phiên bản giấy phép không được hỗ trợ.")
+        return payload
