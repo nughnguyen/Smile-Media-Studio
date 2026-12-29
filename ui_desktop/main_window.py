@@ -387,9 +387,10 @@ class MainWindow(QMainWindow):
         self.main_tabs.addWidget(self.schedule_tab)
         # Settings & VPN stays reachable without VPN: when locked it is
         # reparented into this holder (main_tabs index 2).
-        self._settings_holder = QWidget()
-        self._settings_holder_lay = QVBoxLayout(self._settings_holder)
-        self._settings_holder_lay.setContentsMargins(18, 12, 18, 14)
+        self._settings_holder = QScrollArea()
+        self._settings_holder.setWidgetResizable(True)
+        self._settings_holder.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._settings_holder.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.main_tabs.addWidget(self._settings_holder)
         self.muse_profiles_button = QPushButton("＋  Tài khoản Muse")
         self.muse_profiles_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -627,7 +628,8 @@ class MainWindow(QMainWindow):
     def _unlock_vpn_gate_ui(self) -> None:
         if self._gate_timer.isActive():
             self._gate_timer.stop()
-        if self.settings_tab.parent() is self._settings_holder:
+        if self._settings_holder.widget() is self.settings_tab:
+            self._settings_holder.takeWidget()
             self.tabs.insertWidget(4, self.settings_tab)
             if self.main_tabs.currentIndex() == 2:
                 self.main_tabs.setCurrentIndex(0)
@@ -930,7 +932,7 @@ class MainWindow(QMainWindow):
             return
         if index == 4 and self.is_vpn_locked:
             # Cài đặt & VPN không bị khóa theo VPN.
-            self._settings_holder_lay.addWidget(self.settings_tab)
+            self._settings_holder.setWidget(self.settings_tab)
             self.settings_tab.show()
             self.main_tabs.setCurrentIndex(2)
             self.settings_tab.refresh_hma_status()
