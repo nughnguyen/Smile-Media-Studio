@@ -195,9 +195,10 @@ class PublishingService:
             return account
 
     def save_browser_profile_account(
-        self, platform: str, platform_id: str, display_name: str, profile_dir: str
+        self, platform: str, platform_id: str, display_name: str, profile_dir: str,
+        cookies: dict | None = None,
     ) -> PublisherAccount:
-        """Store a user's isolated Chrome profile reference; this does not enable posting."""
+        """Store an isolated Chrome profile plus its captured session cookies (encrypted)."""
         if platform not in {"tiktok", "instagram", "x", "facebook_personal"}:
             raise ValueError("Chọn một nền tảng cá nhân hoặc mạng xã hội được hỗ trợ.")
         with self.db.session() as session:
@@ -212,13 +213,15 @@ class PublishingService:
                     platform=platform,
                     platform_id=platform_id,
                     display_name=display_name.strip() or platform,
-                    access_token_enc="",
-                    auth_mode="chrome_profile",
+                    access_token_enc=(self.crypto.encrypt_json(cookies) or "") if cookies else "",
+                    auth_mode="chrome_cookie" if cookies else "chrome_profile",
                     profile_dir=profile_dir,
                 )
             else:
                 account.display_name = display_name.strip() or platform
-                account.auth_mode = "chrome_profile"
+                if cookies:
+                    account.access_token_enc = self.crypto.encrypt_json(cookies) or ""
+                    account.auth_mode = "chrome_cookie"
                 account.profile_dir = profile_dir
             session.add(account)
             session.commit()

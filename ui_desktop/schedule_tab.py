@@ -605,47 +605,50 @@ class ScheduleTab(QWidget):
 
     def _add_social_account(self) -> None:
         platforms = [
-            ("TikTok", "tiktok", "https://www.tiktok.com/"),
-            ("Instagram", "instagram", "https://www.instagram.com/"),
-            ("X", "x", "https://x.com/"),
-            ("Facebook cá nhân", "facebook_personal", "https://www.facebook.com/"),
+            ("TikTok", "tiktok"),
+            ("Instagram", "instagram"),
+            ("X", "x"),
+            ("Facebook cá nhân", "facebook_personal"),
         ]
         label, accepted = QInputDialog.getItem(
             self, "Thêm tài khoản mạng xã hội", "Nền tảng", [item[0] for item in platforms], 0, False
         )
         if not accepted:
             return
-        name, accepted = QInputDialog.getText(self, "Tên tài khoản", "Tên gợi nhớ cho tài khoản")
-        if not accepted:
-            return
-        _, platform_key, url = next(item for item in platforms if item[0] == label)
+        _, platform_key = next(item for item in platforms if item[0] == label)
         chrome = locate_chrome()
-        if chrome is None:
-            QMessageBox.warning(self, "Không tìm thấy Chrome", "Cài Google Chrome rồi thử lại.")
-            return
         account_key = uuid4().hex
         profile_dir = self.ctx.config.storage_path / "publisher_profiles" / f"{platform_key}_{account_key}"
-        try:
-            profile_dir.mkdir(parents=True, exist_ok=True)
-            launched = QProcess.startDetached(
-                str(chrome), [f"--user-data-dir={profile_dir}", "--no-first-run", "--new-window", url]
+        self.add_social_button.setEnabled(False)
+        self.notify(f"Đang mở Chrome để đăng nhập {label} — đăng nhập xong app sẽ tự lấy phiên.")
+
+        async def work():
+            from engine.social_login import capture_social_login
+
+            result = await capture_social_login(platform_key, profile_dir, chrome)
+            handle = result.get("handle") or ""
+            display = f"@{handle.lstrip('@')}" if handle else label
+            return self.service.save_browser_profile_account(
+                platform_key, account_key, display, str(profile_dir),
+                cookies=result.get("cookies") or {},
             )
-            if isinstance(launched, tuple):
-                launched = launched[0]
-            if not launched:
-                raise RuntimeError("Chrome không khởi chạy được với hồ sơ riêng.")
-            self.service.save_browser_profile_account(
-                platform_key, account_key, name.strip() or label, str(profile_dir)
-            )
+
+        def done(account):
+            self.add_social_button.setEnabled(True)
             self.refresh_data()
             QMessageBox.information(
-                self, "Đã mở hồ sơ Chrome riêng",
-                f"Đăng nhập {label} trong cửa sổ Chrome vừa mở. Chrome tự lưu phiên trong hồ sơ riêng này. "
-                "Tài khoản đã được thêm vào danh sách; hồ sơ Chrome chưa cấp quyền đăng tự động. "
-                "Đăng tự động hiện chỉ có Fanpage đã kết nối bằng Page access token.",
+                self, "Đã đăng nhập",
+                f"Đã lấy phiên đăng nhập {label} ({account.display_name}) và lưu mã hóa trong app. "
+                "Lần sau mở lại không cần đăng nhập lại.",
             )
-        except Exception as exc:
-            QMessageBox.warning(self, "Không thêm được tài khoản", str(exc))
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda exc: (
+                self.add_social_button.setEnabled(True),
+                QMessageBox.warning(self, "Chưa đăng nhập được", str(exc)),
+            ),
+        )
 
     def _open_selected_profile(self) -> None:
         account_id = self.account_combo.currentData()
