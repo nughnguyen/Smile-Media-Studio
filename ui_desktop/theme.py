@@ -4,7 +4,7 @@ from pathlib import Path
 
 import cv2
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtGui import QColor, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -124,8 +124,8 @@ QLabel#PageSubtitle, QLabel#MutedText, QLabel#QueueSubtitle {{ color: {MUTED}; f
 QLabel#FieldLabel {{ color: {MUTED}; font-size: 12px; font-weight: 700; }}
 QLabel#NavTitle {{ color: {TEXT}; font-size: 14px; font-weight: 600; }}
 QLabel#NavSubtitle {{ color: {MUTED}; font-size: 12px; }}
-QLabel#MetricTitle {{ color: {MUTED}; font-size: 12px; font-weight: 600; }}
-QLabel#MetricValue {{ color: {TEXT}; font-size: 24px; font-weight: 800; }}
+QLabel#MetricTitle {{ color: {MUTED}; font-size: 11px; font-weight: 700; }}
+QLabel#MetricValue {{ color: {TEXT}; font-size: 19px; font-weight: 900; }}
 QLabel#MetricIcon {{ color: #24233E; background: {MINT}; border: 1px solid {INK}; border-radius: 5px; }}
 QLabel#StatusBadge {{ color: #24233E; background: #FFFCF3; border: 2px solid {INK}; border-radius: 4px; padding: 3px 8px; font-family: Consolas, "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; }}
 QLabel#StatusBadge[tone="green"] {{ color: #24233E; background: {GREEN}; border-color: {INK}; }}
@@ -188,7 +188,7 @@ QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {{
 QTableWidget::item, QTableView::item, QTreeWidget::item, QListWidget::item {{ padding: 7px 9px; }}
 QHeaderView::section {{ background: {SIDEBAR}; color: {TEXT}; font-family: Consolas, "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; padding: 9px 8px; border: none; border-bottom: 2px solid {INK}; }}
 QCheckBox, QRadioButton {{ color: {TEXT}; spacing: 8px; }}
-QProgressBar {{ background: {INPUT}; color: {TEXT}; border: 2px solid {INK}; border-radius: 5px; text-align: center; min-height: 14px; }}
+QProgressBar {{ background: {INPUT}; color: {TEXT}; border: 2px solid {INK}; border-radius: 5px; text-align: center; min-height: 18px; font-size: 12px; font-weight: 700; }}
 QProgressBar::chunk {{ background: {GREEN}; border-radius: 3px; }}
 QTabWidget::pane {{ background: {BACKGROUND}; border: none; }}
 QTabBar::tab {{ background: {SURFACE}; color: {MUTED}; padding: 8px 12px; border: none; border-bottom: 2px solid transparent; }}
@@ -278,6 +278,14 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
     to_dark = {"#0649B8": "#A7C3FF", "#15803D": "#64E7A5", "#57536D": "#C7C4D6",
                "#4B5565": "#C7C4D6", "#16181D": "#F7F5FF", "#92400E": "#FFD84D",
                "#B91C1C": "#FF8E83", "#4F46E5": "#A7C3FF"}
+    for view in root.findChildren(QTableWidget):
+        pal = view.palette()
+        pal.setColor(QPalette.ColorRole.Highlight, QColor(palette["PRIMARY"]))
+        pal.setColor(QPalette.ColorRole.HighlightedText, QColor("#24233E"))
+        pal.setColor(QPalette.ColorRole.AlternateBase, QColor(palette["BACKGROUND"]))
+        pal.setColor(QPalette.ColorRole.Base, QColor(palette["INPUT"]))
+        pal.setColor(QPalette.ColorRole.Text, QColor(palette["TEXT"]))
+        view.setPalette(pal)
     mapping = to_dark if CURRENT_THEME == "dark" else {v: k for k, v in to_dark.items()}
     for label in root.findChildren(QLabel):
         text = label.text()

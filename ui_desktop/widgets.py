@@ -100,32 +100,35 @@ class StatMetricCard(QFrame):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("KpiCard")
-        self.setMinimumHeight(78)
+        self.setMinimumHeight(60)
         self.setMinimumWidth(0)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 10, 14, 10)
-        lay.setSpacing(4)
+        lay.setContentsMargins(11, 7, 11, 7)
+        lay.setSpacing(2)
 
         top = QHBoxLayout()
         top.setSpacing(6)
         self.title_lbl = QLabel(title)
         self.title_lbl.setObjectName("MetricTitle")
+        self.title_lbl.setMinimumWidth(0)
+        self.title_lbl.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
 
         icon_lbl = QLabel()
         icon_lbl.setObjectName("MetricIcon")
-        icon_lbl.setFixedSize(26, 26)
+        icon_lbl.setFixedSize(22, 22)
         icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_lbl.setPixmap(svg_pixmap(icon_name, accent_hex, 15))
+        icon_lbl.setPixmap(svg_pixmap(icon_name, accent_hex, 13))
 
-        top.addWidget(self.title_lbl)
-        top.addStretch()
+        top.addWidget(self.title_lbl, 1)
         top.addWidget(icon_lbl)
         lay.addLayout(top)
 
         self.value_lbl = QLabel("0")
         self.value_lbl.setObjectName("MetricValue")
+        self.value_lbl.setMinimumWidth(0)
+        self.value_lbl.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         lay.addWidget(self.value_lbl)
 
     def set_value(self, text: str) -> None:

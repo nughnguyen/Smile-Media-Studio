@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QPlainTextEdit,
     QProgressBar,
+    QSizePolicy,
     QPushButton,
     QToolButton,
     QSpinBox,
@@ -49,12 +50,12 @@ STATUS_BADGE_COLORS = {
 }
 
 ACCOUNT_STATUS_VI = {
-    "ready": "SẴN SÀNG",
-    "busy": "ĐANG TẠO VIDEO",
-    "out_of_quota": "HẾT HẠN MỨC",
-    "cooldown": "TẠM NGHỈ",
-    "need_relogin": "CẦN ĐĂNG NHẬP LẠI",
-    "quarantined": "TẠM KHÓA BẢO VỆ",
+    "ready": "Sẵn sàng",
+    "busy": "Đang tạo video",
+    "out_of_quota": "Hết hạn mức",
+    "cooldown": "Tạm nghỉ",
+    "need_relogin": "Cần đăng nhập lại",
+    "quarantined": "Tạm khóa bảo vệ",
 }
 
 NET_ROUTE_VI = {
@@ -241,8 +242,8 @@ class AccountsTab(QWidget):
 
         # 1. Five Sleek Dark Telemetry KPI Cards
         kpi_row = QGridLayout()
-        kpi_row.setHorizontalSpacing(12)
-        kpi_row.setVerticalSpacing(12)
+        kpi_row.setHorizontalSpacing(10)
+        kpi_row.setVerticalSpacing(0)
         self.card_total = StatMetricCard("Tổng tài khoản", "users", "#0649B8")
         self.card_ready = StatMetricCard("Sẵn sàng chạy", "check", "#15803D")
         self.card_busy = StatMetricCard("Đang tạo video", "play", "#60A5FA")
@@ -257,6 +258,8 @@ class AccountsTab(QWidget):
         # 1.5 Zero-Click Auto-Login Orchestrator Strip
         self.auto_strip = QFrame()
         self.auto_strip.setObjectName("Card")
+        self.auto_strip.setMinimumWidth(0)
+        self.auto_strip.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         asl = QHBoxLayout(self.auto_strip)
         asl.setContentsMargins(15, 10, 15, 10)
         asl.setSpacing(12)
@@ -296,6 +299,8 @@ class AccountsTab(QWidget):
         # 2. Main Fleet Card
         acc_card = QFrame()
         acc_card.setObjectName("Card")
+        acc_card.setMinimumWidth(0)
+        acc_card.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         acc_layout = QVBoxLayout(acc_card)
         acc_layout.setContentsMargins(16, 14, 16, 14)
         acc_layout.setSpacing(12)
@@ -354,14 +359,14 @@ class AccountsTab(QWidget):
         hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.table.setColumnWidth(0, 44)
         hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
         self.table.setColumnWidth(2, 160)
         hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(3, 172)
+        self.table.setColumnWidth(3, 196)
         hdr.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(6, 224)
+        self.table.setColumnWidth(6, 312)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # The quota bar tooltip retains reset and route details; avoid a page-wide horizontal scrollbar.
         self.table.setColumnHidden(4, True)
@@ -376,8 +381,8 @@ class AccountsTab(QWidget):
         self._arrange_metric_cards()
 
     def _arrange_metric_cards(self) -> None:
-        available_width = self.window().width() - 240
-        columns = 5 if available_width >= 1500 else 3 if available_width >= 900 else 2
+        # Always one row of five compact cards; they shrink with the window.
+        columns = 5
         if columns == self._metric_columns:
             return
         self._metric_columns = columns
@@ -767,7 +772,7 @@ class AccountsTab(QWidget):
             self.card_credits.title_lbl.setText("Tổng điểm còn lại")
             self.card_credits.set_value(f"{summary.remaining_credits} ({summary.remaining_pct:.0f}%)")
         else:
-            self.card_credits.title_lbl.setText("HẠN MỨC (5H / TUẦN)")
+            self.card_credits.title_lbl.setText("Hạn mức (5h / tuần)")
             if summary.measured_accounts > 0:
                 self.card_credits.set_value(f"{summary.remaining_pct:.0f}% TB • 5h:{summary.videos_5h}")
             else:
@@ -847,7 +852,7 @@ class AccountsTab(QWidget):
         self.table.setRowCount(len(accounts))
         for row_idx, acc in enumerate(accounts):
             assert acc.id is not None
-            self.table.setRowHeight(row_idx, 60)
+            self.table.setRowHeight(row_idx, 64)
             id_item = QTableWidgetItem(f"{acc.id:02d}")
             id_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row_idx, 0, id_item)
@@ -861,11 +866,11 @@ class AccountsTab(QWidget):
             st_lay.setContentsMargins(6, 4, 6, 4)
             st_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
             if self._active_login_acc_id == acc.id:
-                badge_txt, badge_col = "ĐANG LẤY MÃ OTP...", "teal"
+                badge_txt, badge_col = "Đang lấy mã OTP…", "teal"
             elif acc.status == "ready" and not acc.cookies_enc:
-                badge_txt, badge_col = "CHƯA ĐĂNG NHẬP", "amber"
+                badge_txt, badge_col = "Chưa đăng nhập", "amber"
             elif acc.status == "ready" and acc.cookies_enc:
-                badge_txt, badge_col = "ĐÃ ĐĂNG NHẬP", "green"
+                badge_txt, badge_col = "Đã đăng nhập", "green"
             else:
                 badge_txt = ACCOUNT_STATUS_VI.get(acc.status, acc.status.upper())
                 badge_col = STATUS_BADGE_COLORS.get(acc.status, "slate")
@@ -875,7 +880,8 @@ class AccountsTab(QWidget):
             pbar = QProgressBar()
             pb_wrap = QWidget()
             pb_lay = QVBoxLayout(pb_wrap)
-            pb_lay.setContentsMargins(8, 12, 8, 12)
+            pb_lay.setContentsMargins(8, 6, 8, 6)
+            pb_lay.setSpacing(3)
             if is_mock:
                 limit = max(1, acc.credits_limit, acc.credits_remaining)
                 pbar.setRange(0, limit)
@@ -921,7 +927,7 @@ class AccountsTab(QWidget):
                     )
                 else:
                     pbar.setValue(0)
-                    pbar.setFormat("Chưa đo (Bấm ↻)")
+                    pbar.setFormat("Chưa đo")
                     q_tip = (
                         "Chưa đồng bộ hạn mức 5h / tuần từ Muse.ai.\n"
                         "Bấm 'Đồng Bộ Hạn Mức 5h' hoặc nút ↻ ở cuối dòng để lấy số chuẩn."
@@ -996,7 +1002,8 @@ class AccountsTab(QWidget):
             net_item.setToolTip(f"Tuyến mạng: {net_str}{tip_extra}")
             self.table.setItem(row_idx, 5, net_item)
             details = QLabel(f"{reset_str} · {net_str}")
-            details.setStyleSheet("font-size: 10px; color: #5B6270;")
+            details.setObjectName("MutedText")
+            details.setStyleSheet("font-size: 10px;")
             details.setWordWrap(True)
             details.setToolTip(net_item.toolTip())
             pb_lay.addWidget(details)
@@ -1004,8 +1011,8 @@ class AccountsTab(QWidget):
 
             act_wrap = QWidget()
             act_lay = QHBoxLayout(act_wrap)
-            act_lay.setContentsMargins(4, 4, 4, 4)
-            act_lay.setSpacing(3)
+            act_lay.setContentsMargins(6, 6, 6, 6)
+            act_lay.setSpacing(6)
 
             btn_ip = QPushButton()
             btn_ip.setObjectName("BtnTeal")
@@ -1050,6 +1057,7 @@ class AccountsTab(QWidget):
             for extra_button in (btn_ip, btn_man, btn_sync, btn_del, btn_heal if acc.status in ("quarantined", "need_relogin") else None):
                 if extra_button is not None:
                     extra_button.setParent(act_wrap)
+                    extra_button.hide()
 
             more_menu = QMenu(act_wrap)
             more_menu.addAction("Kiểm tra IP", btn_ip.click)
@@ -1062,8 +1070,11 @@ class AccountsTab(QWidget):
             more_btn.setText("Thêm")
             more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             more_btn.setMenu(more_menu)
-            act_lay.addWidget(btn_otp)
-            act_lay.addWidget(btn_auto)
-            act_lay.addWidget(more_btn)
+            for row_btn in (btn_otp, btn_auto, more_btn):
+                row_btn.setFixedHeight(34)
+                row_btn.setMinimumWidth(0)
+            act_lay.addWidget(btn_otp, 1)
+            act_lay.addWidget(btn_auto, 1)
+            act_lay.addWidget(more_btn, 1)
 
             self.table.setCellWidget(row_idx, 6, act_wrap)

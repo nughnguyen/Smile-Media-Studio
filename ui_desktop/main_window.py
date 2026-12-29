@@ -49,6 +49,16 @@ class _SidebarStackAdapter(QStackedWidget):
         self._nav_buttons = nav_buttons
         self.currentChanged.connect(self._sync_nav)
 
+    def sizeHint(self):  # noqa: N802 - Qt override
+        # Only the visible page should drive the workspace width; otherwise
+        # the widest page (studio) stretches every other page offscreen.
+        current = self.currentWidget()
+        return current.sizeHint() if current is not None else super().sizeHint()
+
+    def minimumSizeHint(self):  # noqa: N802 - Qt override
+        current = self.currentWidget()
+        return current.minimumSizeHint() if current is not None else super().minimumSizeHint()
+
     def _sync_nav(self, idx: int) -> None:
         for i, btn in enumerate(self._nav_buttons):
             btn.blockSignals(True)
