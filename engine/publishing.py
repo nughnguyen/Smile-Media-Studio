@@ -232,6 +232,7 @@ class PublishingService:
         self, media_ids: list[int], account_id: int, start: date, end: date,
         post_time: time, caption: str, privacy: str = "only_you",
         pre_upload_mode: str = "auto", pre_upload_minutes: int = 10,
+        caption_by_media: dict[int, str] | None = None,
     ) -> tuple[int, int]:
         ids = list(dict.fromkeys(media_ids))
         if not ids:
@@ -256,7 +257,8 @@ class PublishingService:
                 if local <= datetime.now(VN) + timedelta(minutes=10):
                     raise ValueError("Thời điểm đầu tiên phải cách hiện tại ít nhất 10 phút.")
                 session.add(ScheduledPost(
-                    media_id=media_id, account_id=account_id, caption=caption.strip(),
+                    media_id=media_id, account_id=account_id,
+                    caption=((caption_by_media or {}).get(media_id) or caption).strip(),
                     privacy=privacy, scheduled_at=local.astimezone(timezone.utc),
                     pre_upload_mode=pre_upload_mode, pre_upload_minutes=pre_upload_minutes,
                 ))

@@ -475,6 +475,18 @@ class ScheduleTab(QWidget):
         self.pre_upload_minutes.setRange(1, 120)
         self.pre_upload_minutes.setValue(10)
         self.pre_upload_minutes.setSuffix(" phút")
+        self.caption_mode_combo = QComboBox()
+        self.caption_mode_combo.addItem("Caption chung", "shared")
+        self.caption_mode_combo.addItem("Caption từng video", "per_video")
+        self.caption_mode_combo.addItem("Caption từng tài khoản", "per_account")
+        self.caption_mode_combo.setToolTip("Nhập caption thủ công riêng cho từng video hoặc từng tài khoản")
+        self.caption_edit_button = QPushButton("Nhập caption riêng…")
+        self.caption_edit_button.setObjectName("BtnSecondary")
+        self.caption_edit_button.setMinimumHeight(42)
+        self.caption_edit_button.clicked.connect(self._edit_manual_captions)
+        self._manual_captions: dict[str, dict[int, str]] = {"per_video": {}, "per_account": {}}
+        caption_row.addLayout(self._field("Kiểu caption", self.caption_mode_combo))
+        caption_row.addWidget(self.caption_edit_button, 0, Qt.AlignmentFlag.AlignBottom)
         caption_row.addLayout(self._field("Chuẩn bị đăng", self.pre_upload_combo))
         caption_row.addLayout(self._field("Trước", self.pre_upload_minutes))
         caption_row.addLayout(self._field("Quyền riêng tư (TikTok)", self.privacy_combo))
@@ -898,6 +910,55 @@ class ScheduleTab(QWidget):
         except Exception as exc:
             QMessageBox.warning(self, "Không xóa được video", str(exc))
 
+    def _edit_manual_captions(self) -> None:
+        mode = str(self.caption_mode_combo.currentData() or "shared")
+        if mode == "shared":
+            QMessageBox.information(self, "Caption chung", "Đang ở chế độ caption chung — nhập ở ô Caption. Chọn 'Caption từng video' hoặc 'Caption từng tài khoản' để nhập riêng.")
+            return
+        if mode == "per_video":
+            items = [(int(self.media_table.item(r, 0).data(Qt.ItemDataRole.UserRole)),
+                      self.media_table.item(r, 2).text())
+                     for r in range(self.media_table.rowCount())
+                     if self.media_table.item(r, 0).checkState() == Qt.CheckState.Checked]
+            title = "Caption cho từng video"
+        else:
+            names = {a.id: a.display_name for a in self.accounts}
+            items = [(aid, names.get(aid, str(aid))) for aid in self._checked_account_ids()]
+            title = "Caption cho từng tài khoản"
+        if not items:
+            QMessageBox.information(self, title, "Tick video/tài khoản trước rồi nhập caption riêng.")
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setMinimumWidth(560)
+        lay = QVBoxLayout(dialog)
+        fields: dict[int, QPlainTextEdit] = {}
+        for key, label in items:
+            lay.addWidget(QLabel(label))
+            field = QPlainTextEdit(self._manual_captions[mode].get(key, ""))
+            field.setPlaceholderText("Caption riêng (để trống thì dùng caption chung)")
+            field.setMaximumHeight(56)
+            fields[key] = field
+            lay.addWidget(field)
+        buttons = QHBoxLayout()
+        save = QPushButton("Lưu caption")
+        save.setObjectName("Primary")
+        save.clicked.connect(dialog.accept)
+        cancel = QPushButton("Hủy")
+        cancel.clicked.connect(dialog.reject)
+        buttons.addStretch(1)
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        lay.addLayout(buttons)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            for key, field in fields.items():
+                text = field.toPlainText().strip()
+                if text:
+                    self._manual_captions[mode][key] = text
+                else:
+                    self._manual_captions[mode].pop(key, None)
+            self.notify(f"Đã lưu caption riêng cho {len(self._manual_captions[mode])} mục.")
+
     def _make_schedule(self) -> None:
         account_ids = self._checked_account_ids()
         account_id = account_ids[0] if account_ids else None
@@ -915,10 +976,16 @@ class ScheduleTab(QWidget):
         qtime = self.post_time.time()
         try:
             created = skipped = 0
+            caption_mode = str(self.caption_mode_combo.currentData() or "shared")
             for aid in account_ids:
+                account_caption = (
+                    self._manual_captions["per_account"].get(int(aid))
+                    if caption_mode == "per_account" else None
+                ) or self.caption.toPlainText()
                 c, s = self.service.schedule(
                     media_ids, int(aid), start, end, time(qtime.hour(), qtime.minute()),
-                    self.caption.toPlainText(), privacy=str(self.privacy_combo.currentData() or "only_you"),
+                    account_caption, privacy=str(self.privacy_combo.currentData() or "only_you"),
+                    caption_by_media=(self._manual_captions["per_video"] if caption_mode == "per_video" else None),
                     pre_upload_mode=str(self.pre_upload_combo.currentData() or "auto"),
                     pre_upload_minutes=int(self.pre_upload_minutes.value()),
                 )
