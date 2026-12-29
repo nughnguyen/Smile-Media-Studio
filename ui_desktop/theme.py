@@ -4,7 +4,7 @@ from pathlib import Path
 
 import cv2
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QImage, QPalette, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -75,6 +75,36 @@ def current_palette() -> dict:
     return PALETTES[CURRENT_THEME]
 
 
+def _chevron_url(color: str) -> str:
+    """Render the dropdown chevron once per colour; QSS needs an image file.
+
+    Drawn with QImage (no QApplication needed at import time) so the arrow
+    matches the theme ink instead of the OS-native dropdown glyph.
+    """
+    import tempfile
+
+    path = Path(tempfile.gettempdir()) / f"smile-media-studio-chevron-{color.lstrip('#')}.png"
+    if not path.exists():
+        img = QImage(32, 32, QImage.Format.Format_ARGB32)
+        img.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(img)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(color), 4.5)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawPolyline([_qpoint(8, 12), _qpoint(16, 20), _qpoint(24, 12)])
+        painter.end()
+        img.save(str(path))
+    return path.as_posix()
+
+
+def _qpoint(x: int, y: int):
+    from PySide6.QtCore import QPoint
+
+    return QPoint(x, y)
+
+
 def _stylesheet(p: dict) -> str:
     BACKGROUND = p["BACKGROUND"]; SIDEBAR = p["SIDEBAR"]; SURFACE = p["SURFACE"]
     INPUT = p["INPUT"]; TEXT = p["TEXT"]; MUTED = p["MUTED"]; BORDER = p["BORDER"]
@@ -82,6 +112,7 @@ def _stylesheet(p: dict) -> str:
     MINT = p["MINT"]; GREEN = p["GREEN"]; OUTLINE = p["OUTLINE"]
     DISABLED_BG = p["DISABLED_BG"]; DISABLED_TEXT = p["DISABLED_TEXT"]
     WARNING_BG = p["WARNING_BG"]
+    CHEVRON = _chevron_url(TEXT)
     return f"""
 QWidget {{
     background: {BACKGROUND}; color: {TEXT};
@@ -149,9 +180,23 @@ QDateEdit:disabled, QTimeEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabl
 QLineEdit::placeholder, QTextEdit::placeholder, QPlainTextEdit::placeholder {{ color: {MUTED}; }}
 QSpinBox::up-button, QSpinBox::down-button,
 QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{ width: 0; border: none; }}
+QComboBox, QDateEdit {{ padding-right: 40px; }}
+QComboBox::drop-down, QDateEdit::drop-down {{
+    subcontrol-origin: padding; subcontrol-position: center right;
+    width: 30px; background: {SIDEBAR};
+    border: none; border-left: 1px solid {CONTROL_BORDER};
+    border-top-right-radius: 4px; border-bottom-right-radius: 4px;
+}}
+QComboBox::drop-down:hover, QDateEdit::drop-down:hover {{ background: {PRIMARY}; }}
+QComboBox::down-arrow, QDateEdit::down-arrow {{
+    image: url({CHEVRON}); width: 14px; height: 14px;
+}}
+QComboBox:disabled::drop-down {{ background: {DISABLED_BG}; }}
 QComboBox QAbstractItemView {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; outline: none; padding: 4px; }}
-QComboBox QAbstractItemView::item {{ min-height: 30px; padding: 5px 8px; }}
+QComboBox QAbstractItemView::item {{ min-height: 30px; padding: 5px 8px; border-radius: 4px; }}
+QComboBox QAbstractItemView::item:hover {{ background: {SIDEBAR}; }}
 QComboBox QAbstractItemView::item:selected {{ background: {PRIMARY}; color: #24233E; }}
+QToolButton::menu-indicator {{ image: url({CHEVRON}); width: 12px; height: 12px; subcontrol-origin: padding; subcontrol-position: center right; right: 6px; }}
 QCalendarWidget QWidget {{ background: {SURFACE}; color: {TEXT}; alternate-background-color: {BACKGROUND}; }}
 QCalendarWidget QToolButton {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {CONTROL_BORDER}; border-radius: 6px; min-height: 30px; }}
 QCalendarWidget QToolButton:hover {{ background: #EEF2FA; }}
@@ -178,7 +223,7 @@ QPushButton#BtnNav {{ background: transparent; color: {TEXT}; border: 2px solid 
 QPushButton#BtnNav:hover {{ border-color: {BORDER}; background: transparent; }}
 QPushButton#BtnNav:checked {{ background: {INK}; border-color: {INK}; }}
 
-QPushButton#IngredientPicker {{ text-align: left; font-size: 13px; }}
+QPushButton#IngredientPicker {{ text-align: left; font-size: 13px; padding-right: 34px; }}
 QPushButton#IngredientPicker[hasSelection="true"] {{ background: {MINT}; font-weight: 800; }}
 QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {{
     background: {INPUT}; alternate-background-color: {BACKGROUND}; color: {TEXT};

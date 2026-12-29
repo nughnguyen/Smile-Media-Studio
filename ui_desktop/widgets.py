@@ -245,6 +245,9 @@ class MultiSelectIngredientPicker(QPushButton):
 
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setObjectName("IngredientPicker")
+        self._chevron = QLabel(self)
+        self._chevron.setPixmap(svg_pixmap("down", TEXT, 15))
+        self._chevron.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setMinimumHeight(40)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
@@ -405,22 +408,29 @@ class MultiSelectIngredientPicker(QPushButton):
     def selected_tags(self) -> list[str]:
         return [tag for cid, _lbl, tag in self._items if cid in self._checked_ids and tag]
 
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        self._chevron.setPixmap(svg_pixmap("down", _theme.current_palette()["TEXT"], 15))
+        self._chevron.adjustSize()
+        self._chevron.move(self.width() - self._chevron.width() - 11,
+                           (self.height() - self._chevron.height()) // 2)
+
     def _refresh_button_display(self) -> None:
         chosen = [(cid, lbl, tag) for cid, lbl, tag in self._items if cid in self._checked_ids]
         self._cnt_lbl.setText(f"Đã chọn: {len(chosen)}")
         self.setProperty("hasSelection", bool(chosen))
 
         if not chosen:
-            raw_txt = f"{self._placeholder}  ▾"
+            raw_txt = self._placeholder
             self.setToolTip("Bấm để tích chọn 1 hoặc nhiều mục tham chiếu cùng lúc (tối đa 10 ảnh/cảnh)")
         else:
             if len(chosen) == 1:
                 short_name = chosen[0][1].split(" (", 1)[0]
                 if len(short_name) > 13:
                     short_name = short_name[:12] + "…"
-                raw_txt = f"✓ {short_name} ({chosen[0][2]}) ▾"
+                raw_txt = f"✓ {short_name} ({chosen[0][2]})"
             else:
-                raw_txt = f"✓ Đã chọn {len(chosen)} mục  ▾"
+                raw_txt = f"✓ Đã chọn {len(chosen)} mục"
 
             full_list = "\n".join(f"• {lbl}" for _c, lbl, _t in chosen)
             self.setToolTip(f"Đang tích chọn {len(chosen)} tham chiếu:\n{full_list}")
