@@ -132,7 +132,7 @@ QFrame#SubCard {{
 }}
 QFrame#HardwareNotice {{ background: {WARNING_BG}; border: none; border-bottom: 2px solid {INK}; border-radius: 0; }}
 QFrame#HardwareNotice QLabel {{ color: #24233E; }}
-QLabel#BrandLogo {{ background: {PRIMARY}; border: 2px solid {INK}; border-radius: 6px; }}
+QLabel#BrandLogo {{ background: {PRIMARY}; border: 2px solid {INK}; border-radius: 8px; padding: 0; }}
 QLabel#BrandName {{ color: {TEXT}; font-size: 15px; font-weight: 800; }}
 QLabel#BrandSub {{ color: {MUTED}; font-size: 11px; font-weight: 700; }}
 QLabel#NavSection {{ color: {MUTED}; font-size: 11px; font-weight: 800; padding-left: 4px; }}
@@ -274,7 +274,7 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
     CURRENT_THEME = theme_name if theme_name in PALETTES else "light"
     palette = PALETTES[CURRENT_THEME]
     no_wrap = {"NavTitle", "NavSubtitle", "StatusBadge", "StepBadge",
-               "BrandName", "BrandSub", "MetricTitle", "MetricValue",
+               "BrandName", "BrandSub", "BrandLogo", "MetricTitle", "MetricValue",
                "SectionTitle", "PageTitle", "PageTitleSmall", "FieldLabel", "QueueSubtitle"}
     shadow_names = {
         "Card", "KpiCard", "StepConnect", "StepVideos", "StepPlan",
@@ -306,7 +306,8 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
         if isinstance(widget, QLabel):
             if widget.objectName() not in no_wrap and widget.pixmap().isNull():
                 widget.setWordWrap(True)
-            widget.setMinimumWidth(0)
+            if widget.objectName() != "BrandLogo":
+                widget.setMinimumWidth(0)
         elif isinstance(widget, QComboBox):
             widget.setMinimumContentsLength(12)
             widget.setSizeAdjustPolicy(
@@ -331,10 +332,7 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
             elif label.objectName() == "NavSubtitle":
                 label.setStyleSheet(f"color: {palette['MUTED']};")
             elif label.objectName() == "NavIcon":
-                label.setStyleSheet(
-                    f"background: {palette['PRIMARY']}; border: 1px solid {palette['INK']}; border-radius: 6px;"
-                    if active else "background: transparent; border: 1px solid transparent; border-radius: 6px;"
-                )
+                label.setStyleSheet("background: transparent; border: none;")
     # Rich-text labels carry literal hex colors; swap them between the
     # light-readable and dark-readable sets when the theme flips.
     to_dark = {"#0649B8": "#A7C3FF", "#15803D": "#64E7A5", "#57536D": "#C7C4D6",

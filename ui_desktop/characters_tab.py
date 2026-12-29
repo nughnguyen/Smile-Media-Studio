@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -32,9 +33,9 @@ from ui_desktop.theme import load_image_pixmap, make_badge
 from ui_desktop.widgets import icon_btn
 
 KIND_BADGES = {
-    "character": ("@NHÂN VẬT", "indigo"),
-    "product": ("#SẢN PHẨM", "teal"),
-    "environment": ("$BỐI CẢNH", "amber"),
+    "character": ("@ Nhân vật", "indigo"),
+    "product": ("# Sản phẩm", "teal"),
+    "environment": ("$ Bối cảnh", "amber"),
 }
 
 
@@ -76,6 +77,7 @@ class CharactersTab(QWidget):
         self.on_characters_changed = on_characters_changed
         self._selected_image_path: Path | None = None
 
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(14)
@@ -90,7 +92,7 @@ class CharactersTab(QWidget):
         fl.setContentsMargins(16, 16, 16, 16)
         fl.setSpacing(10)
 
-        title = QLabel("Thêm Nguyên Liệu Đồng Nhất")
+        title = QLabel("Thêm nguyên liệu")
         title.setObjectName("SectionTitle")
         sub = QLabel("Khóa cố định gương mặt diễn viên, mẫu sản phẩm và bối cảnh xuyên suốt mọi tài khoản.")
         sub.setObjectName("MutedText")
@@ -100,29 +102,38 @@ class CharactersTab(QWidget):
 
         # Large Portrait Drop/Preview Box
         self.preview_lbl = QLabel("Chưa chọn ảnh tham chiếu\n(Để trống sẽ tự sinh ảnh mẫu)")
-        self.preview_lbl.setFixedHeight(140)
+        self.preview_lbl.setFixedHeight(150)
         self.preview_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_lbl.setStyleSheet(
-            "background-color: #F8FAFC; border: 1.5px dashed #B9C2D0; "
-            "border-radius: 10px; color: #4B5565; font-size: 11.5px;"
-        )
+        self.preview_lbl.setObjectName("EmptyState")
         fl.addWidget(self.preview_lbl)
 
-        pick_btn = icon_btn("Chọn Ảnh Gốc (.png / .jpg)", "folder", variant="secondary", icon_color="#4B5565")
+        pick_btn = icon_btn("Chọn ảnh gốc (.png / .jpg)", "folder", variant="secondary", icon_color="#4B5565")
         pick_btn.clicked.connect(self._pick_image)
         fl.addWidget(pick_btn)
 
-        lbl_k = QLabel("PHÂN LOẠI NGUYÊN LIỆU")
+        lbl_k = QLabel("Phân loại nguyên liệu")
         lbl_k.setObjectName("FieldLabel")
-        self.kind_combo = QComboBox()
-        self.kind_combo.addItem("Nhân vật / Diễn viên (@mã)", "character")
-        self.kind_combo.addItem("Sản phẩm / Đồ vật (#mã)", "product")
-        self.kind_combo.addItem("Bối cảnh / Không gian ($mã)", "environment")
-        self.kind_combo.currentIndexChanged.connect(self._on_kind_changed)
         fl.addWidget(lbl_k)
-        fl.addWidget(self.kind_combo)
+        self._kind = "character"
+        seg = QFrame()
+        seg.setObjectName("Segmented")
+        seg_lay = QHBoxLayout(seg)
+        seg_lay.setContentsMargins(3, 3, 3, 3)
+        seg_lay.setSpacing(3)
+        self._kind_btns = {}
+        for kind, label in (("character", "@ Nhân vật"), ("product", "# Sản phẩm"), ("environment", "$ Bối cảnh")):
+            btn = QPushButton(label)
+            btn.setObjectName("ModeBtn")
+            btn.setCheckable(True)
+            btn.setChecked(kind == "character")
+            btn.setMinimumHeight(34)
+            btn.setMinimumWidth(0)
+            btn.clicked.connect(lambda _c=False, k=kind: self._pick_kind(k))
+            self._kind_btns[kind] = btn
+            seg_lay.addWidget(btn, 1)
+        fl.addWidget(seg)
 
-        lbl_n = QLabel("TÊN HIỂN THỊ")
+        lbl_n = QLabel("Tên hiển thị")
         lbl_n.setObjectName("FieldLabel")
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("VD: Linh / Serum VitC / Studio Sáng")
@@ -131,7 +142,7 @@ class CharactersTab(QWidget):
 
         row_ts = QHBoxLayout()
         col_t = QVBoxLayout()
-        lt = QLabel("MÃ GỌI TRONG CÂU LỆNH")
+        lt = QLabel("Mã gọi trong câu lệnh")
         lt.setObjectName("FieldLabel")
         self.tag_edit = QLineEdit()
         self.tag_edit.setPlaceholderText("@linh")
@@ -139,7 +150,7 @@ class CharactersTab(QWidget):
         col_t.addWidget(self.tag_edit)
 
         col_s = QVBoxLayout()
-        ls = QLabel("MÃ HẠT GIỐNG")
+        ls = QLabel("Mã hạt giống")
         ls.setObjectName("FieldLabel")
         self.seed_spin = QSpinBox()
         self.seed_spin.setRange(0, 2147483647)
@@ -151,18 +162,19 @@ class CharactersTab(QWidget):
         row_ts.addLayout(col_s, 2)
         fl.addLayout(row_ts)
 
-        lbl_l = QLabel("ĐẶC ĐIỂM NHẬN DIỆN CỐ ĐỊNH")
+        lbl_l = QLabel("Đặc điểm nhận diện cố định")
         lbl_l.setObjectName("FieldLabel")
         self.lock_edit = QLineEdit()
         self.lock_edit.setPlaceholderText("VD: Nữ người mẫu Việt Nam, tóc đen ngang vai, áo khoác bạc...")
         fl.addWidget(lbl_l)
         fl.addWidget(self.lock_edit)
 
-        fl.addStretch(1)
-        save_btn = icon_btn("Lưu Vào Kho Nguyên Liệu", "plus", variant="primary")
-        save_btn.setMinimumHeight(38)
+        save_btn = icon_btn("Lưu vào kho nguyên liệu", "plus", variant="primary")
+        save_btn.setMinimumHeight(42)
         save_btn.clicked.connect(self._save_character)
+        fl.addSpacing(4)
         fl.addWidget(save_btn)
+        fl.addStretch(1)
 
         root.addWidget(form_card)
 
@@ -171,6 +183,8 @@ class CharactersTab(QWidget):
         # ==============================================================
         list_card = QFrame()
         list_card.setObjectName("Card")
+        list_card.setMinimumWidth(0)
+        list_card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         ll = QVBoxLayout(list_card)
         ll.setContentsMargins(16, 16, 16, 16)
         ll.setSpacing(12)
@@ -178,21 +192,21 @@ class CharactersTab(QWidget):
         hdr_row = QHBoxLayout()
         hcol = QVBoxLayout()
         hcol.setSpacing(2)
-        lt_hdr = QLabel("Thư Viện Nguyên Liệu Đã Khóa")
+        lt_hdr = QLabel("Thư viện nguyên liệu đã khóa")
         lt_hdr.setObjectName("SectionTitle")
         lt_sub = QLabel("Có thể ghép đồng thời @Nhân_vật + #Sản_phẩm + $Bối_cảnh vào cùng một phân cảnh AI.")
         lt_sub.setObjectName("MutedText")
+        lt_sub.setWordWrap(True)
         hcol.addWidget(lt_hdr)
         hcol.addWidget(lt_sub)
-        hdr_row.addLayout(hcol)
-        hdr_row.addStretch()
+        hdr_row.addLayout(hcol, 1)
         ll.addLayout(hdr_row)
 
         self.table = QTableWidget(0, 7)
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setHorizontalHeaderLabels(
-            ["Ảnh", "Phân Loại", "Tên & Hạt Giống", "Mã Gọi", "Đặc Điểm Cố Định", "Đồng Bộ", "Thao Tác"]
+            ["Ảnh", "Phân loại", "Tên & hạt giống", "Mã gọi", "Đặc điểm cố định", "Đồng bộ", "Thao tác"]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -200,20 +214,37 @@ class CharactersTab(QWidget):
         hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.table.setColumnWidth(0, 68)
         hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(1, 115)
-        hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.setColumnWidth(1, 118)
+        hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(2, 150)
+        hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(3, 110)
         hdr.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
-        hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(5, 78)
         hdr.setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(6, 175)
+        self.table.setColumnWidth(6, 188)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         ll.addWidget(self.table, 1)
+        self.empty_lbl = QLabel("Kho đang trống — thêm nguyên liệu đầu tiên ở cột bên trái,\nrồi gọi bằng @mã, #mã hoặc $mã trong câu lệnh tạo video.")
+        self.empty_lbl.setObjectName("EmptyState")
+        self.empty_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_lbl.setMinimumHeight(110)
+        ll.addWidget(self.empty_lbl)
+        ll.addStretch(1)
 
         root.addWidget(list_card, 1)
         self.refresh_data()
 
+    def _pick_kind(self, kind: str) -> None:
+        self._kind = kind
+        for k, btn in self._kind_btns.items():
+            btn.setChecked(k == kind)
+        self._on_kind_changed()
+
     def _on_kind_changed(self) -> None:
-        kind = str(self.kind_combo.currentData() or "character")
+        kind = self._kind
         placeholders = {
             "character": "@linh",
             "product": "#serum_vitc",
@@ -238,7 +269,7 @@ class CharactersTab(QWidget):
     def _save_character(self) -> None:
         name = self.name_edit.text().strip()
         tag = self.tag_edit.text().strip()
-        kind = str(self.kind_combo.currentData() or "character")
+        kind = self._kind
         if not name or not tag:
             QMessageBox.warning(self, "Thiếu thông tin", "Vui lòng nhập Tên hiển thị và Mã Tag.")
             return
@@ -270,7 +301,7 @@ class CharactersTab(QWidget):
             if self.on_characters_changed:
                 self.on_characters_changed()
         except Exception as exc:
-            QMessageBox.critical(self, "Lỗi Lưu Nguyên Liệu", str(exc))
+            QMessageBox.critical(self, "Lỗi lưu nguyên liệu", str(exc))
 
     def _sync_character_all(self, char_id: int, tag: str) -> None:
         async def _coro() -> tuple[int, int]:
@@ -291,7 +322,7 @@ class CharactersTab(QWidget):
                 self.notify(f"Đã đồng bộ {tag} lên {res[0]}/{res[1]} tài khoản."),
                 self.refresh_data(),
             ),
-            on_error=lambda e: QMessageBox.warning(self, "Đồng Bộ Lỗi", str(e)),
+            on_error=lambda e: QMessageBox.warning(self, "Đồng bộ lỗi", str(e)),
         )
 
     def _delete_char(self, char_id: int, tag: str) -> None:
@@ -322,6 +353,8 @@ class CharactersTab(QWidget):
                     old_w.deleteLater()
         self.table.setRowCount(0)
         self.table.setRowCount(len(chars))
+        self.empty_lbl.setVisible(not chars)
+        self.table.setVisible(bool(chars))
         for idx, ch in enumerate(chars):
             assert ch.id is not None
             self.table.setRowHeight(idx, 60)
@@ -353,16 +386,20 @@ class CharactersTab(QWidget):
             al = QHBoxLayout(act)
             al.setContentsMargins(4, 6, 4, 6)
             al.setSpacing(5)
-            btn_sync = icon_btn("Đồng Bộ Dàn", "upload", variant="teal", icon_color="#4B5565")
+            btn_sync = icon_btn("Đồng bộ dàn", "upload", variant="teal", icon_color="#4B5565")
             btn_sync.clicked.connect(lambda _c=False, cid=ch.id, tg=ch.tag: self._sync_character_all(cid, tg))
 
             btn_del = QPushButton()
             btn_del.setObjectName("BtnDanger")
             btn_del.setIcon(svg_icon("trash", "#FB7185", 14))
             btn_del.setIconSize(QSize(14, 14))
-            btn_del.setFixedWidth(32)
+            btn_del.setFixedWidth(36)
+            btn_del.setToolTip("Xóa nguyên liệu")
             btn_del.clicked.connect(lambda _c=False, cid=ch.id, tg=ch.tag: self._delete_char(cid, tg))
 
-            al.addWidget(btn_sync)
+            btn_sync.setFixedHeight(34)
+            btn_sync.setMinimumWidth(0)
+            btn_del.setFixedHeight(34)
+            al.addWidget(btn_sync, 1)
             al.addWidget(btn_del)
             self.table.setCellWidget(idx, 6, act)

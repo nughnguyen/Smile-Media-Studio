@@ -185,11 +185,8 @@ class SidebarNavButton(QPushButton):
         pal = _theme.current_palette()
         # Active tab floats (surface + ink border + hard shadow from theme),
         # text stays ink/muted in both states and both themes.
-        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, "#24233E" if active else pal["MUTED"], 18))
-        self.icon_lbl.setStyleSheet(
-            f"background: {pal['PRIMARY']}; border: 1px solid {pal['INK']}; border-radius: 6px;"
-            if active else "background: transparent; border: 1px solid transparent; border-radius: 6px;"
-        )
+        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, pal["TEXT"] if active else pal["MUTED"], 19))
+        self.icon_lbl.setStyleSheet("background: transparent; border: none;")
         self.title_lbl.setStyleSheet(f"color: {pal['TEXT']};")
         self.sub_lbl.setStyleSheet(f"color: {pal['MUTED']};")
         if active:
