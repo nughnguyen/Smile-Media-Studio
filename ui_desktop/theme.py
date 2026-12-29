@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSizePolicy,
+    QAbstractItemView,
     QTableWidget,
     QWidget,
 )
@@ -317,6 +318,8 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
             if widget.objectName() not in ("WinBtn", "WinBtnClose"):
                 widget.setMinimumWidth(0)
         elif isinstance(widget, QTableWidget):
+            # Tables are display-only: double-click must not edit cell text.
+            widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             widget.setMinimumWidth(0)
             widget.setSizePolicy(
                 QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding
