@@ -520,6 +520,14 @@ class ScheduleTab(QWidget):
         options_row.addLayout(self._field("Chuẩn bị đăng", self.pre_upload_combo), 1)
         options_row.addLayout(self._field("Trước", self.pre_upload_minutes))
         options_row.addLayout(self._field("Quyền riêng tư (TikTok)", self.privacy_combo), 1)
+        self.max_windows_spin = QSpinBox()
+        _cap = self._chrome_window_cap()
+        self.max_windows_spin.setRange(1, _cap)
+        self.max_windows_spin.setValue(max(1, min(_cap, int(getattr(self.ctx.config.app, "max_chrome_windows", 4) or 4))))
+        self.max_windows_spin.setSuffix(" cửa sổ")
+        self.max_windows_spin.setToolTip(f"Số cửa sổ Chrome mở cùng lúc khi đăng nhiều tài khoản. Máy này tối đa {_cap} cửa sổ để bảo vệ RAM.")
+        self.max_windows_spin.valueChanged.connect(self._save_max_windows)
+        options_row.addLayout(self._field("Chrome song song tối đa", self.max_windows_spin))
         layout.addLayout(options_row)
         actions_row = QHBoxLayout()
         actions_row.setSpacing(8)
@@ -777,6 +785,34 @@ class ScheduleTab(QWidget):
         self.schedule_stack.setCurrentIndex(1 if self.posts else 0)
         self._update_action_states()
         self._update_summary_counts()
+
+    @staticmethod
+    def _chrome_window_cap() -> int:
+        """Cap parallel Chrome windows by installed RAM (~2 GB per window, max 8)."""
+        try:
+            import ctypes, os
+            if os.name == "nt":
+                class _MS(ctypes.Structure):
+                    _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                                ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+                ms = _MS(); ms.dwLength = ctypes.sizeof(_MS)
+                ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms))
+                gb = ms.ullTotalPhys / (1024 ** 3)
+            else:
+                gb = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / (1024 ** 3)
+        except Exception:
+            gb = 8
+        return max(1, min(8, int(gb // 2)))
+
+    def _save_max_windows(self, value: int) -> None:
+        try:
+            self.ctx.config.app.max_chrome_windows = int(value)
+            self.ctx.config.save()
+        except Exception:
+            pass
 
     def _copy_cell_text(self, row: int, col: int) -> None:
         item = self.schedule_table.item(row, col)
@@ -1176,7 +1212,7 @@ class ScheduleTab(QWidget):
             return
         self._publishing_browser = True
         self.notify(f"Đến giờ đăng {len(due_ids)} bài — đang mở Chrome tự đăng song song…")
-        semaphore = asyncio.Semaphore(4)
+        semaphore = asyncio.Semaphore(max(1, self.max_windows_spin.value()))
 
         async def one(post_id):
             async with semaphore:
@@ -1222,7 +1258,7 @@ class ScheduleTab(QWidget):
         from datetime import datetime, timezone
 
         now = datetime.now(timezone.utc)
-        semaphore = asyncio.Semaphore(4)
+        semaphore = asyncio.Semaphore(max(1, self.max_windows_spin.value()))
 
         async def one(post_id):
             post = posts_by_id[post_id]
