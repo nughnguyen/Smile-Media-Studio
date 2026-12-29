@@ -586,7 +586,7 @@ class ScheduleTab(QWidget):
         super().resizeEvent(event)
         # Proportional columns so every table fits the window width exactly.
         for table, ratios in (
-            (getattr(self, "accounts_table", None), (0.32, 0.22, 0.16, 0.30)),
+            (getattr(self, "accounts_table", None), (0.30, 0.20, 0.14, 0.36)),
             (getattr(self, "media_table", None), (0.05, 0.05, 0.34, 0.07, 0.11, 0.11, 0.16, 0.11)),
             (getattr(self, "schedule_table", None), (0.05, 0.16, 0.22, 0.18, 0.11, 0.18, 0.10)),
         ):
@@ -706,8 +706,7 @@ class ScheduleTab(QWidget):
                 open_btn = QPushButton("Chrome")
                 open_btn.setFixedHeight(32)
                 open_btn.setStyleSheet("padding: 2px 4px;")
-                open_btn.setMinimumWidth(62)
-                open_btn.setMinimumWidth(0)
+                open_btn.setMinimumWidth(72)
                 open_btn.setToolTip("Mở hồ sơ Chrome của tài khoản này")
                 open_btn.clicked.connect(lambda _c=False, aid=account.id: self._open_profile_of(aid))
                 act_lay.addWidget(open_btn, 1)
@@ -715,8 +714,7 @@ class ScheduleTab(QWidget):
             del_btn.setObjectName("BtnDanger")
             del_btn.setFixedHeight(32)
             del_btn.setStyleSheet("padding: 2px 4px;")
-            del_btn.setMinimumWidth(52)
-            del_btn.setMinimumWidth(0)
+            del_btn.setMinimumWidth(56)
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
             self.accounts_table.setCellWidget(row, 3, act)
