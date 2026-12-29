@@ -727,7 +727,7 @@ class ScheduleTab(QWidget):
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
             self.accounts_table.setCellWidget(row, 3, act)
-            self.accounts_table.setRowHeight(row, 48)
+            self.accounts_table.setRowHeight(row, 58)
 
         self.schedule_table.setRowCount(len(self.posts))
         media_by_id = {item.id: item for item in self.media}
