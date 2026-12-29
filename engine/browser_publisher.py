@@ -105,7 +105,7 @@ async def _tiktok_post_button(page):
     return post.first if await post.count() else None
 
 
-async def _publish_tiktok(page, path: Path, caption: str) -> None:
+async def _publish_tiktok(page, path: Path, caption: str, privacy: str) -> None:
     body = await page.locator("body").inner_text(timeout=10000)
     if "wasn't saved" in body.lower() and "continue editing" in body.lower():
         if path.name.lower() not in body.lower():
@@ -172,6 +172,15 @@ async def _publish_tiktok(page, path: Path, caption: str) -> None:
     if _normalize_editor_text(actual_caption) != _normalize_editor_text(caption):
         raise RuntimeError("Caption trong ô Description không khớp caption lịch. Bài chưa được đăng.")
 
+    visibility_options = {
+        "everyone": "Everyone",
+        "friends": "Friends",
+        "only_you": "Only you",
+    }
+    target_visibility = visibility_options.get(privacy)
+    if target_visibility is None:
+        raise RuntimeError("Chế độ quyền riêng tư của lịch không hợp lệ. Bài chưa được đăng.")
+
     privacy_label = page.get_by_text("Who can see this post", exact=True)
     if await privacy_label.count() == 0:
         raise RuntimeError("Không tìm thấy mục quyền xem của TikTok. Bài chưa được đăng.")
@@ -182,22 +191,22 @@ async def _publish_tiktok(page, path: Path, caption: str) -> None:
     except ValueError as exc:
         raise RuntimeError("Không đọc được mục quyền xem của TikTok. Bài chưa được đăng.") from exc
     current_visibility = lines[privacy_index + 1] if privacy_index + 1 < len(lines) else ""
-    if current_visibility != "Only you":
+    if current_visibility != target_visibility:
         current = page.get_by_text(current_visibility, exact=True)
-        if current_visibility not in {"Everyone", "Friends"} or await current.count() == 0:
+        if current_visibility not in visibility_options.values() or await current.count() == 0:
             raise RuntimeError("Không nhận diện được quyền xem hiện tại của TikTok. Bài chưa được đăng.")
         await current.first.click(timeout=5000)
-        private_option = page.get_by_text("Only you", exact=True)
-        if await private_option.count() == 0:
-            raise RuntimeError("TikTok không đưa ra lựa chọn Only you. Bài chưa được đăng.")
-        await private_option.first.click(timeout=5000)
+        target_option = page.get_by_text(target_visibility, exact=True)
+        if await target_option.count() == 0:
+            raise RuntimeError(f"TikTok không đưa ra lựa chọn {target_visibility}. Bài chưa được đăng.")
+        await target_option.first.click(timeout=5000)
         await asyncio.sleep(0.5)
         body = await page.locator("body").inner_text(timeout=10000)
         lines = [line.strip() for line in body.splitlines() if line.strip()]
         privacy_index = lines.index("Who can see this post") if "Who can see this post" in lines else -1
         current_visibility = lines[privacy_index + 1] if privacy_index >= 0 and privacy_index + 1 < len(lines) else ""
-    if current_visibility != "Only you":
-        raise RuntimeError("Không xác minh được Only you trên TikTok. Bài chưa được đăng.")
+    if current_visibility != target_visibility:
+        raise RuntimeError(f"Không xác minh được quyền {target_visibility} trên TikTok. Bài chưa được đăng.")
 
     post = await _tiktok_post_button(page)
     if post is None or not await post.is_enabled():
@@ -231,6 +240,7 @@ async def publish_via_browser(
     chrome_executable: str | Path | None,
     file_path: str | Path,
     caption: str,
+    privacy: str = "only_you",
 ) -> str:
     if platform not in UPLOAD_URLS:
         raise ValueError("Nền tảng chưa hỗ trợ đăng bằng trình duyệt.")
@@ -259,7 +269,7 @@ async def publish_via_browser(
                 raise RuntimeError("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại tài khoản này trong app.")
 
             if platform == "tiktok":
-                await _publish_tiktok(page, path, caption)
+                await _publish_tiktok(page, path, caption, privacy)
                 return "browser:tiktok:posted"
 
             if platform == "instagram":

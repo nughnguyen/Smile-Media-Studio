@@ -228,10 +228,15 @@ class PublishingService:
             session.refresh(account)
             return account
 
-    def schedule(self, media_ids: list[int], account_id: int, start: date, end: date, post_time: time, caption: str) -> tuple[int, int]:
+    def schedule(
+        self, media_ids: list[int], account_id: int, start: date, end: date,
+        post_time: time, caption: str, privacy: str = "only_you",
+    ) -> tuple[int, int]:
         ids = list(dict.fromkeys(media_ids))
         if not ids:
             raise ValueError("Chọn ít nhất một video.")
+        if privacy not in {"everyone", "friends", "only_you"}:
+            raise ValueError("Chọn một chế độ quyền riêng tư hợp lệ.")
         with self.db.session() as session:
             account = session.get(PublisherAccount, account_id)
             if account is None:
@@ -249,14 +254,21 @@ class PublishingService:
                 local = datetime.combine(day, post_time, tzinfo=VN)
                 if local <= datetime.now(VN) + timedelta(minutes=10):
                     raise ValueError("Thời điểm đầu tiên phải cách hiện tại ít nhất 10 phút.")
-                session.add(ScheduledPost(media_id=media_id, account_id=account_id, caption=caption.strip(), scheduled_at=local.astimezone(timezone.utc)))
+                session.add(ScheduledPost(
+                    media_id=media_id, account_id=account_id, caption=caption.strip(),
+                    privacy=privacy, scheduled_at=local.astimezone(timezone.utc),
+                ))
             session.commit()
             return len(new_ids), len(ids) - len(new_ids)
 
-    def schedule_suggestions(self, suggestions: list[dict], account_id: int) -> tuple[int, int]:
+    def schedule_suggestions(
+        self, suggestions: list[dict], account_id: int, privacy: str = "only_you",
+    ) -> tuple[int, int]:
         """Create one post per Muse suggestion, preserving its caption and exact local time."""
         if not suggestions:
             raise ValueError("Muse chưa trả về lịch nào.")
+        if privacy not in {"everyone", "friends", "only_you"}:
+            raise ValueError("Chọn một chế độ quyền riêng tư hợp lệ.")
         now = datetime.now(timezone.utc) + timedelta(minutes=10)
         with self.db.session() as session:
             account = session.get(PublisherAccount, account_id)
@@ -297,7 +309,7 @@ class PublishingService:
             for asset, caption, scheduled_utc in to_create:
                 session.add(ScheduledPost(
                     media_id=int(asset.id), account_id=account_id,
-                    caption=caption, scheduled_at=scheduled_utc,
+                    caption=caption, privacy=privacy, scheduled_at=scheduled_utc,
                 ))
             session.commit()
             return len(to_create), skipped
@@ -415,11 +427,11 @@ class PublishingService:
             post.status = "uploading"
             session.add(post)
             session.commit()
-            platform, profile_dir, caption, path = (
-                account.platform, account.profile_dir, post.caption, Path(asset.file_path),
+            platform, profile_dir, caption, privacy, path = (
+                account.platform, account.profile_dir, post.caption, post.privacy, Path(asset.file_path),
             )
         try:
-            remote_id = await publish_via_browser(platform, profile_dir, chrome_executable, path, caption)
+            remote_id = await publish_via_browser(platform, profile_dir, chrome_executable, path, caption, privacy)
             with self.db.session() as session:
                 post = session.get(ScheduledPost, post_id)
                 if post:

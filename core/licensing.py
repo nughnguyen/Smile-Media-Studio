@@ -7,7 +7,6 @@ import json
 import platform
 import subprocess
 import sys
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -34,28 +33,41 @@ RQIDAQAB
 def machine_id() -> str:
     """Stable, non-secret device identifier for one-device licenses."""
     material = [platform.system(), platform.machine()]
+    identity_found = False
     if sys.platform == "win32":
         try:
             import winreg
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
-                material.append(str(winreg.QueryValueEx(key, "MachineGuid")[0]))
+                value = str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip()
+                if value:
+                    material.append(value)
+                    identity_found = True
         except OSError:
-            material.append(platform.node())
+            pass
     elif sys.platform == "darwin":
         try:
             out = subprocess.check_output(["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], timeout=3, text=True, stderr=subprocess.DEVNULL)
             for line in out.splitlines():
                 if "IOPlatformUUID" in line:
-                    material.append(line.split('"')[-2])
+                    value = line.split('"')[-2].strip()
+                    if value:
+                        material.append(value)
+                        identity_found = True
                     break
         except Exception:
-            material.append(platform.node())
+            pass
     else:
         for path in (Path("/etc/machine-id"), Path("/var/lib/dbus/machine-id")):
             if path.is_file():
-                material.append(path.read_text(encoding="utf-8").strip())
-                break
-    material.append(str(uuid.getnode()))
+                value = path.read_text(encoding="utf-8").strip()
+                if value:
+                    material.append(value)
+                    identity_found = True
+                    break
+    # Do not use uuid.getnode(): Windows may pick a different network adapter
+    # after a reboot or VPN change, which would invalidate a device license.
+    if not identity_found:
+        material.append(platform.node())
     return hashlib.sha256("|".join(material).encode("utf-8")).hexdigest()
 
 
@@ -63,8 +75,44 @@ class LicenseClient:
     def __init__(self, crypto: CryptoManager, cache_path: str | Path, device_id: str | None = None) -> None:
         self.crypto = crypto
         self.cache_path = Path(cache_path)
-        self.device_id = device_id or machine_id()
         self._public_key = serialization.load_pem_public_key(LICENSE_PUBLIC_KEY)
+        self.device_id = device_id or self._load_or_create_device_id()
+
+    @staticmethod
+    def _valid_device_id(value: Any) -> bool:
+        text = str(value or "")
+        return len(text) == 64 and all(char in "0123456789abcdef" for char in text.lower())
+
+    def _cached_signed_device_id(self) -> str | None:
+        if not self.cache_path.is_file():
+            return None
+        try:
+            local = json.loads(self.crypto.decrypt(self.cache_path.read_text(encoding="utf-8")) or "{}")
+            payload = self._verify({"payload": local.get("payload"), "signature": local.get("signature")})
+            value = str(payload.get("machineId") or "")
+            return value if self._valid_device_id(value) else None
+        except Exception:
+            return None
+
+    def _load_or_create_device_id(self) -> str:
+        path = self.cache_path.with_name("smile_device_id")
+        # Preserve the ID from an existing signed license so this fix does not
+        # force customers to buy or activate another key after updating.
+        cached_id = self._cached_signed_device_id()
+        if cached_id:
+            device_id = cached_id
+        else:
+            try:
+                stored_id = path.read_text(encoding="ascii").strip()
+            except OSError:
+                stored_id = ""
+            device_id = stored_id if self._valid_device_id(stored_id) else machine_id()
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(device_id, encoding="ascii")
+        except OSError:
+            pass
+        return device_id
 
     def cached(self) -> dict[str, Any] | None:
         if not self.cache_path.is_file():

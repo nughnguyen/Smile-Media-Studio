@@ -99,6 +99,7 @@ class ScheduledPost(SQLModel, table=True):
     media_id: int = Field(foreign_key="mediaasset.id", index=True)
     account_id: int = Field(foreign_key="publisheraccount.id", index=True)
     caption: str = Field(default="")
+    privacy: str = Field(default="only_you")  # everyone | friends | only_you (TikTok)
     scheduled_at: datetime = Field(index=True)
     status: str = Field(default="planned", index=True)  # planned | uploading | scheduled | published | failed
     remote_id: Optional[str] = None
@@ -202,6 +203,9 @@ _MIGRATION_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "publisheraccount": [
         ("auth_mode", "TEXT NOT NULL DEFAULT 'official_api'"),
         ("profile_dir", "TEXT"),
+    ],
+    "scheduledpost": [
+        ("privacy", "TEXT NOT NULL DEFAULT 'only_you'"),
     ],
 }
 

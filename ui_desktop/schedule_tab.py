@@ -339,6 +339,7 @@ class ScheduleTab(QWidget):
         self.account_combo.setObjectName("FanpageCombo")
         self.account_combo.setPlaceholderText("Chọn Fanpage")
         self.account_combo.setMinimumWidth(0)
+        self.account_combo.currentIndexChanged.connect(self._update_privacy_availability)
         account_row = QHBoxLayout()
         account_row.setSpacing(8)
         account_row.addLayout(self._field("Fanpage", self.account_combo), 1)
@@ -365,6 +366,17 @@ class ScheduleTab(QWidget):
         fields_row.addLayout(account_row, 2)
         fields_row.addLayout(dates, 5)
         layout.addLayout(fields_row)
+
+        self.privacy_combo = QComboBox()
+        self.privacy_combo.setObjectName("PrivacyCombo")
+        self.privacy_combo.addItem("Chỉ mình tôi", "only_you")
+        self.privacy_combo.addItem("Bạn bè", "friends")
+        self.privacy_combo.addItem("Công khai", "everyone")
+        self.privacy_combo.setToolTip("Áp dụng cho video đăng bằng TikTok. Nền tảng khác dùng quyền riêng tư mặc định của trang đăng.")
+        privacy_row = QHBoxLayout()
+        privacy_row.addLayout(self._field("Quyền riêng tư video (TikTok)", self.privacy_combo), 1)
+        privacy_row.addStretch(2)
+        layout.addLayout(privacy_row)
 
         self.caption = QPlainTextEdit()
         self.caption.setPlaceholderText("Caption dùng chung cho các video đã chọn")
@@ -395,6 +407,11 @@ class ScheduleTab(QWidget):
         caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(caption_row)
         layout.addStretch(1)
+
+    def _update_privacy_availability(self, *_args) -> None:
+        account_id = self.account_combo.currentData()
+        account = next((item for item in self.accounts if item.id == account_id), None)
+        self.privacy_combo.setEnabled(bool(account and account.platform == "tiktok"))
 
     def _build_schedule_panel(self) -> None:
         self.schedule_panel = QFrame()
@@ -513,6 +530,7 @@ class ScheduleTab(QWidget):
         index = self.account_combo.findData(selected_id)
         if index >= 0:
             self.account_combo.setCurrentIndex(index)
+        self._update_privacy_availability()
 
         self.schedule_table.setRowCount(len(self.posts))
         media_by_id = {item.id: item for item in self.media}
@@ -735,7 +753,8 @@ class ScheduleTab(QWidget):
         qtime = self.post_time.time()
         try:
             created, skipped = self.service.schedule(
-                media_ids, int(account_id), start, end, time(qtime.hour(), qtime.minute()), self.caption.toPlainText()
+                media_ids, int(account_id), start, end, time(qtime.hour(), qtime.minute()),
+                self.caption.toPlainText(), privacy=str(self.privacy_combo.currentData() or "only_you"),
             )
             self.refresh_data()
             QMessageBox.information(self, "Đã xếp lịch", f"Đã xếp {created} video; bỏ qua {skipped} video đã có lịch cho Page này.")
@@ -792,7 +811,10 @@ class ScheduleTab(QWidget):
             self.muse_caption_button.setText("Muse gợi ý caption + giờ")
             try:
                 existing_post_ids = {post.id for post in self.posts if post.id is not None}
-                created, skipped = self.service.schedule_suggestions(suggestions, int(account_id))
+                created, skipped = self.service.schedule_suggestions(
+                    suggestions, int(account_id),
+                    privacy=str(self.privacy_combo.currentData() or "only_you"),
+                )
                 if suggestions:
                     self.caption.setPlainText(str(suggestions[0].get("caption", "")))
                 self.refresh_data()
