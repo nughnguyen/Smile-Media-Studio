@@ -196,8 +196,8 @@ def create_inno_setup_installer(app_dir: Path, ico_file: Path, *, require_iscc: 
 [Setup]
 AppId={{{{8E5F4D2A-7C91-4B8E-A3D1-9F6B2C4E8A10}}
 AppName=Smile Media Studio
-AppVersion=2.2.0
-AppVerName=Smile Media Studio v2.2.0
+AppVersion=2.3.0
+AppVerName=Smile Media Studio v2.3.0
 AppPublisher=Smile Media
 DefaultDirName={{localappdata}}\\Programs\\SmileMediaStudio
 DefaultGroupName=Smile Media Studio

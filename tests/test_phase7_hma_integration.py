@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,7 @@ async def test_compare_direct_vs_vpn_distinguishes_split_vs_full_hma_modes(tmp_p
     assert c_unsafe["routing_mode"] == "UNSAFE"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows adapter enumeration")
 def test_live_windows_adapter_enumeration_and_hma_detection() -> None:
     adapters = list_windows_net_adapters()
     assert len(adapters) >= 1

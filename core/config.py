@@ -125,7 +125,7 @@ class MuseSettings:
 @dataclass
 class VpnSettings:
     enabled: bool = True
-    provider: str = "singbox"  # any_vpn | hma_app | hma_ovpn | singbox | proxy_only
+    provider: str = "any_vpn"  # any_vpn | hma_app | hma_ovpn | singbox | proxy_only
     require_sg_exit: bool = False
     block_vn_exit: bool = True
     enforce_mandatory_vpn: bool = False

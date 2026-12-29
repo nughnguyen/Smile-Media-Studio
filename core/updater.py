@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.3.0"
 
 
 def _version_tuple(raw: str) -> tuple[int, ...]:
