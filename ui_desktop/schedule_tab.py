@@ -709,7 +709,7 @@ class ScheduleTab(QWidget):
             self.accounts_table.setItem(row, 2, QTableWidgetItem(login_text))
             act = QWidget()
             act_lay = QHBoxLayout(act)
-            act_lay.setContentsMargins(4, 2, 4, 2)
+            act_lay.setContentsMargins(6, 6, 6, 6)
             act_lay.setSpacing(5)
             if account.profile_dir:
                 open_btn = QPushButton("Chrome")
@@ -727,7 +727,7 @@ class ScheduleTab(QWidget):
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
             self.accounts_table.setCellWidget(row, 3, act)
-            self.accounts_table.setRowHeight(row, 58)
+            self.accounts_table.setRowHeight(row, 68)
 
         self.schedule_table.setRowCount(len(self.posts))
         media_by_id = {item.id: item for item in self.media}
