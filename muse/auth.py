@@ -584,10 +584,8 @@ class MuseAuthManager:
         profile_dir = self.ensure_account_profile_dir(account)
         password = self.crypto.decrypt(account.password_enc) if account.password_enc else ""
         otp_url = getattr(account, "otp_pickup_url", None)
-        if not password and not otp_url:
-            raise MuseAuthError(
-                f"Account {account.email} has neither stored password nor otp_pickup_url for Patchright login"
-            )
+        # No early raise: a manual Chrome sign-in may already live in this
+        # profile; capture that session first (like CDP cookie sync).
 
         if self.config.use_mock_muse and not force_real_browser:
             # Simulate human jitter even in mock mode
@@ -638,6 +636,32 @@ class MuseAuthManager:
                     self.persist_credentials(account, existing_creds)
                     logger.info("Existing authenticated browser session captured for %s", account.email)
                     return existing_creds
+
+                if not password and not otp_url:
+                    if headless:
+                        raise MuseAuthError(
+                            f"Tài khoản {account.email} chưa có phiên đăng nhập trong hồ sơ Chrome "
+                            "và chưa lưu mật khẩu/link OTP. Hãy bấm Tự ĐN (hiện cửa sổ) hoặc "
+                            "Mở hồ sơ Chrome riêng để đăng nhập một lần, đóng Chrome, rồi thử lại."
+                        )
+                    # Headed: wait for the user to sign in manually in this
+                    # window, then capture cookies automatically.
+                    logger.info("Waiting for manual sign-in in browser for %s", account.email)
+                    loop = asyncio.get_running_loop()
+                    deadline = loop.time() + interactive_timeout_sec
+                    while loop.time() < deadline:
+                        if not context.pages:
+                            break
+                        creds = await self._extract_context_credentials(context, context.pages[-1])
+                        if any(k in creds.cookies for k in self.AUTH_COOKIE_KEYS) or creds.access_token:
+                            self.persist_credentials(account, creds)
+                            logger.info("Manual browser session captured for %s", account.email)
+                            return creds
+                        await asyncio.sleep(2.5)
+                    raise MuseAuthError(
+                        f"Hết thời gian chờ đăng nhập thủ công cho {account.email}. "
+                        "Hãy đăng nhập xong trong cửa sổ Chrome rồi bấm Tự ĐN lại."
+                    )
 
                 if headless and await self._page_has_challenge(page):
                     raise MuseCaptchaError(
@@ -884,18 +908,6 @@ class MuseAuthManager:
             self.persist_credentials(account, creds)
             logger.info("[Mock] Manual Assist captured session for %s", account.email)
             return creds
-
-        if headless and (not self.config.use_mock_muse or force_real_browser):
-            try:
-                return await self.login_native_http_otp(account, on_otp_code=on_otp_code)
-            except MuseCaptchaError:
-                raise
-            except Exception as native_exc:
-                logger.warning(
-                    "Native HTTP OTP login fell back to Patchright browser for %s: %s",
-                    account.email,
-                    native_exc,
-                )
 
         from patchright.async_api import async_playwright
 
