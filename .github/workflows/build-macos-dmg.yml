@@ -1,6 +1,6 @@
 name: Build Smile Media Studio Release (Windows x64 + macOS Apple Silicon & Intel)
 
-on:
+"on":
   workflow_dispatch:
   push:
     tags: ["v*"]
@@ -62,7 +62,7 @@ jobs:
         include:
           - runner: macos-15
             arch_label: AppleSilicon-arm64
-          - runner: macos-15-intel
+          - runner: macos-13
             arch_label: Intel-x86_64
 
     runs-on: ${{ matrix.runner }}
