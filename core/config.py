@@ -96,6 +96,7 @@ class AppSettings:
     host: str = "127.0.0.1"
     port: int = 8080
     title: str = "Smile Media Studio"
+    ui_theme: str = "light"  # light | dark (GumballZ Kit palettes)
     storage_dir: str = "storage"
     output_dir: str = ""
     bin_dir: str = "bin"

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui_desktop.icons import svg_icon, svg_pixmap
+from ui_desktop import theme as _theme
 from ui_desktop.design_tokens import ACCENT, ACCENT_TEXT, BORDER, INPUT, MUTED, SURFACE, TEXT
 
 
@@ -47,13 +48,14 @@ class ToggleSwitch(QCheckBox):
         y = (self.height() - track_h) / 2.0
         track_rect = QRectF(2.0, y, track_w, track_h)
 
+        pal = _theme.current_palette()
         if self.isChecked():
-            track_color = QColor("#FFD84D") if self.isEnabled() else QColor(SURFACE)
-            border_color = QColor("#24233E")
+            track_color = QColor("#FFD84D") if self.isEnabled() else QColor(pal["SURFACE"])
+            border_color = QColor(pal["INK"])
             knob_x = 2.0 + track_w - track_h + 2.5
         else:
-            track_color = QColor("#FFFFFF")
-            border_color = QColor("#24233E")
+            track_color = QColor(pal["INPUT"])
+            border_color = QColor(pal["INK"])
             knob_x = 2.0 + 2.5
 
         painter.setPen(QPen(border_color, 2.0))
@@ -63,11 +65,11 @@ class ToggleSwitch(QCheckBox):
         knob_d = track_h - 5.0
         knob_rect = QRectF(knob_x, y + 2.5, knob_d, knob_d)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#24233E" if self.isEnabled() else MUTED))
+        painter.setBrush(QColor("#24233E" if self.isChecked() else (_theme.current_palette()["TEXT"] if self.isEnabled() else MUTED)))
         painter.drawEllipse(knob_rect)
 
         if self.text():
-            painter.setPen(QColor(TEXT if self.isEnabled() else MUTED))
+            painter.setPen(QColor(_theme.current_palette()["TEXT"] if self.isEnabled() else _theme.current_palette()["MUTED"]))
             f = QFont(self.font())
             f.setPixelSize(12)
             f.setWeight(QFont.Weight.Medium)
@@ -176,9 +178,10 @@ class SidebarNavButton(QPushButton):
 
     def _update_visual(self, active: bool) -> None:
         self.setProperty("active", active)
-        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, "#F6F3FF" if active else MUTED, 18))
-        self.title_lbl.setStyleSheet(f"color: {'#F6F3FF' if active else TEXT};")
-        self.sub_lbl.setStyleSheet(f"color: {'#A0EFC9' if active else MUTED};")
+        pal = _theme.current_palette()
+        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, pal["BACKGROUND"] if active else pal["MUTED"], 18))
+        self.title_lbl.setStyleSheet(f"color: {pal['BACKGROUND'] if active else pal['TEXT']};")
+        self.sub_lbl.setStyleSheet(f"color: {pal['NAV_SUB_ACTIVE'] if active else pal['MUTED']};")
 
 
 def icon_btn(
@@ -193,6 +196,10 @@ def icon_btn(
     btn.setMinimumHeight(38)
     if variant in ("primary", "success", "warning", "teal") and icon_color in (TEXT, "#FFFFFF"):
         icon_color = "#24233E"
+    elif icon_color == TEXT:
+        icon_color = _theme.current_palette()["TEXT"]
+    elif icon_color in (MUTED, "#4B5565"):
+        icon_color = _theme.current_palette()["MUTED"]
     btn.setIcon(svg_icon(icon_name, icon_color, 15))
     btn.setIconSize(QSize(15, 15))
     obj_map = {

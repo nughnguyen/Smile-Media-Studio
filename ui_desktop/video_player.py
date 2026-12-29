@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui_desktop.icons import svg_icon, svg_pixmap
-from ui_desktop.theme import STUDIO_STYLESHEET, apply_studio_theme
+from ui_desktop.theme import studio_stylesheet, apply_studio_theme
 from ui_desktop.widgets import icon_btn
 
 
@@ -350,7 +350,7 @@ class CinemaPlayerDialog(QDialog):
         self.video_path = Path(video_path).resolve()
         self.setWindowTitle(f"Xem Trực Tiếp • {title}")
         self.resize(980, 640)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 14, 16, 14)

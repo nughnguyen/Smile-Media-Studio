@@ -33,7 +33,7 @@ from ui_desktop.settings_tab import SettingsTab
 from ui_desktop.schedule_tab import ScheduleTab
 from ui_desktop.muse_profiles import MuseProfilesDialog
 from ui_desktop.studio_tab import StudioTab
-from ui_desktop.theme import STUDIO_STYLESHEET, make_badge, style_badge
+from ui_desktop.theme import studio_stylesheet, make_badge, style_badge
 from ui_desktop.theme import apply_studio_theme
 from ui_desktop.widgets import SidebarNavButton, icon_btn
 from ui_desktop.design_tokens import ACCENT, ACCENT_TEXT, BORDER, INPUT, MUTED, SURFACE, TEXT
@@ -113,7 +113,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Smile Media Studio")
         self.resize(1360, 820)
         self.setMinimumSize(800, 520)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
 
         self._root_gate_stack = QStackedWidget()
         self.main_tabs = QStackedWidget()
@@ -193,6 +193,12 @@ class MainWindow(QMainWindow):
         )
         self.sidebar_skills_btn.clicked.connect(self._open_skills_hub_from_sidebar)
         sb_lay.addWidget(self.sidebar_skills_btn)
+
+        self.theme_btn = icon_btn("Giao diện tối", "moon", variant="secondary")
+        self.theme_btn.setMinimumHeight(40)
+        self.theme_btn.setToolTip("Chuyển giao diện sáng/tối kiểu GumballZ Kit")
+        self.theme_btn.clicked.connect(self._toggle_theme)
+        sb_lay.addWidget(self.theme_btn)
 
         sb_lay.addStretch(1)
 
@@ -383,7 +389,8 @@ class MainWindow(QMainWindow):
 
         self.refresh_hardware_banner()
         self.refresh_header()
-        apply_studio_theme(self)
+        apply_studio_theme(self, self.ctx.config.app.ui_theme)
+        self._sync_theme_btn()
 
         self.kill_switch_changed_sig.connect(self._on_kill_switch_changed_ui)
         self.ctx.vpn.on_kill_switch_change(
@@ -777,6 +784,25 @@ class MainWindow(QMainWindow):
 
     async def _start_scheduler_async(self) -> None:
         self.ctx.scheduler.start()
+
+    def _sync_theme_btn(self) -> None:
+        dark = self.ctx.config.app.ui_theme == "dark"
+        self.theme_btn.setText("Giao diện sáng" if dark else "Giao diện tối")
+        self.theme_btn.setIcon(svg_icon("sun" if dark else "moon", "#24233E" if not dark else "#F7F5FF", 16))
+
+    def _toggle_theme(self) -> None:
+        cfg = self.ctx.config
+        cfg.app.ui_theme = "light" if cfg.app.ui_theme == "dark" else "dark"
+        try:
+            cfg.save()
+        except Exception:
+            pass
+        apply_studio_theme(self, cfg.app.ui_theme)
+        self._sync_theme_btn()
+        for btn in self._nav_buttons:
+            btn._update_visual(btn.isChecked())
+        if getattr(self, "schedule_nav_btn", None) is not None:
+            self.schedule_nav_btn._update_visual(self.schedule_nav_btn.isChecked())
 
     def refresh_header(self) -> None:
         if self.ctx.config.use_mock_muse:

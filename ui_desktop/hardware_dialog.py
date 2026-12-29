@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from core.context import StudioContext
 from core.hardware_probe import HardwareReport
 from ui_desktop.icons import svg_pixmap
-from ui_desktop.theme import STUDIO_STYLESHEET, apply_studio_theme, make_badge
+from ui_desktop.theme import studio_stylesheet, apply_studio_theme, make_badge
 from ui_desktop.widgets import ToggleSwitch, icon_btn
 
 READINESS_BADGE = {
@@ -45,7 +45,7 @@ class HardwareReadinessDialog(QDialog):
         self.report = report or ctx.refresh_hardware_report()
         self.setWindowTitle("Kiểm Định Phần Cứng & Trạng Thái 15 Tính Năng Studio")
         self.resize(960, 670)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)

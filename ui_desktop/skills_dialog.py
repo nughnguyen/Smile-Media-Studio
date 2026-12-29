@@ -42,7 +42,7 @@ from engine.video_skills_hub import (
     VideoSkillSpec,
 )
 from ui_desktop.async_runner import AsyncioEngineRunner
-from ui_desktop.theme import STUDIO_STYLESHEET, apply_studio_theme, load_image_pixmap, make_badge
+from ui_desktop.theme import studio_stylesheet, apply_studio_theme, load_image_pixmap, make_badge
 from ui_desktop.video_player import reveal_in_explorer
 from ui_desktop.widgets import icon_btn
 
@@ -85,7 +85,7 @@ class SkillHubDialog(QDialog):
         self.setWindowTitle("Kho Tuyệt Kỹ Làm Video AI Toàn Mạng — Tổng Hợp GitHub & Diễn Đàn Điện Ảnh")
         self.resize(1180, 780)
         self.setMinimumSize(1020, 680)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 14, 16, 14)

@@ -14,7 +14,7 @@ from sqlmodel import select
 
 from core.context import StudioContext
 from core.database import Account
-from ui_desktop.theme import STUDIO_STYLESHEET, apply_studio_theme
+from ui_desktop.theme import studio_stylesheet, apply_studio_theme
 from ui_desktop.design_tokens import BORDER, MUTED, SURFACE, TEXT
 
 
@@ -43,7 +43,7 @@ class MuseProfilesDialog(QDialog):
         self.ctx = ctx
         self.setWindowTitle("Tài khoản Muse · Smile Media Studio")
         self.setMinimumWidth(510)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
         root = QVBoxLayout(self); root.setContentsMargins(20, 20, 20, 20); root.setSpacing(12)
         title = QLabel("Thêm hoặc mở tài khoản Muse"); title.setObjectName("PageTitle"); title.setStyleSheet("font-size:20px;font-weight:800")
         intro = QLabel("Mỗi tài khoản dùng một hồ sơ Chrome riêng. Chrome sẽ mở Muse.ai; bạn tự đăng nhập trực tiếp trên trang Muse. App không hỏi hay lưu mật khẩu.")

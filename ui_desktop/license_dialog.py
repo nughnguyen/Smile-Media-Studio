@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.licensing import LicenseClient
-from ui_desktop.theme import STUDIO_STYLESHEET, apply_studio_theme
+from ui_desktop.theme import studio_stylesheet, apply_studio_theme
 from ui_desktop.design_tokens import ACCENT, ACCENT_TEXT, BORDER, MUTED, SURFACE, TEXT
 
 
@@ -41,7 +41,7 @@ class LicenseDialog(QDialog):
         self.setWindowTitle("Kích hoạt · Smile Media Studio")
         self.setModal(True)
         self.setMinimumWidth(570)
-        self.setStyleSheet(STUDIO_STYLESHEET)
+        self.setStyleSheet(studio_stylesheet())
         root = QVBoxLayout(self); root.setContentsMargins(23, 22, 23, 22); root.setSpacing(12)
         brand = QLabel("SMILE MEDIA STUDIO"); brand.setObjectName("FieldLabel")
         title = QLabel("Kích hoạt ứng dụng"); title.setObjectName("PageTitle"); title.setStyleSheet("font-size:26px;font-weight:800")

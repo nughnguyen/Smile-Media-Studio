@@ -57,6 +57,20 @@ _SVG_PATHS: dict[str, str] = {
         '<line x1="1" y1="9" x2="4" y2="9" stroke="{c}" stroke-width="2"/>'
         '<line x1="1" y1="15" x2="4" y2="15" stroke="{c}" stroke-width="2"/>'
     ),
+    "moon": (
+        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="{c}" stroke-width="2" fill="none"/>'
+    ),
+    "sun": (
+        '<circle cx="12" cy="12" r="4" stroke="{c}" stroke-width="2" fill="none"/>'
+        '<line x1="12" y1="2" x2="12" y2="4" stroke="{c}" stroke-width="2"/>'
+        '<line x1="12" y1="20" x2="12" y2="22" stroke="{c}" stroke-width="2"/>'
+        '<line x1="4.93" y1="4.93" x2="6.34" y2="6.34" stroke="{c}" stroke-width="2"/>'
+        '<line x1="17.66" y1="17.66" x2="19.07" y2="19.07" stroke="{c}" stroke-width="2"/>'
+        '<line x1="2" y1="12" x2="4" y2="12" stroke="{c}" stroke-width="2"/>'
+        '<line x1="20" y1="12" x2="22" y2="12" stroke="{c}" stroke-width="2"/>'
+        '<line x1="4.93" y1="19.07" x2="6.34" y2="17.66" stroke="{c}" stroke-width="2"/>'
+        '<line x1="17.66" y1="6.34" x2="19.07" y2="4.93" stroke="{c}" stroke-width="2"/>'
+    ),
     "play": '<polygon points="6 4 20 12 6 20 6 4" fill="{c}"/>',
     "pause": (
         '<rect x="6" y="4" width="4" height="16" rx="1" fill="{c}"/>'
