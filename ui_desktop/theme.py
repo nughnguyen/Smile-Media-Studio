@@ -142,6 +142,9 @@ QLabel#PageTitleSmall {{ color: {TEXT}; font-size: 20px; font-weight: 800; }}
 QLabel#EmptyState {{ color: {MUTED}; background: {INPUT}; border: 2px dashed {BORDER}; border-radius: 7px; padding: 18px; font-size: 13px; }}
 QLabel#StepBadge {{ background: {PRIMARY}; color: #24233E; border: 2px solid {INK}; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 800; }}
 QLabel#VpnNotice {{ background: {WARNING_BG}; color: #24233E; border: 2px solid {INK}; border-radius: 6px; padding: 8px 12px; font-weight: 700; }}
+QPushButton#WinBtn, QPushButton#WinBtnClose {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; border-radius: 5px; padding: 0; font-size: 15px; font-weight: 800; }}
+QPushButton#WinBtn:hover {{ background: {PRIMARY}; color: #24233E; }}
+QPushButton#WinBtnClose:hover {{ background: #FF8E83; color: #24233E; }}
 QFrame#Segmented {{ background: {SURFACE}; border: 2px solid {INK}; border-radius: 6px; }}
 QPushButton#ModeBtn {{ background: transparent; color: {MUTED}; border: 2px solid transparent; border-radius: 4px; padding: 6px 4px; font-size: 13px; font-weight: 700; }}
 QPushButton#ModeBtn:hover {{ background: {SIDEBAR}; color: {TEXT}; }}
@@ -220,9 +223,9 @@ QPushButton#BtnSecondary:disabled, QPushButton#BtnGhost:disabled,
 QPushButton#BtnSuccess:disabled, QPushButton#BtnTeal:disabled {{
     background: {DISABLED_BG}; color: {DISABLED_TEXT}; border-color: {BORDER};
 }}
-QPushButton#BtnNav {{ background: transparent; color: {TEXT}; border: 2px solid transparent; border-radius: 5px; text-align: left; padding: 4px 6px; }}
-QPushButton#BtnNav:hover {{ border-color: {BORDER}; background: transparent; }}
-QPushButton#BtnNav:checked {{ background: {INK}; border-color: {INK}; }}
+QPushButton#BtnNav {{ background: transparent; color: {TEXT}; border: 2px solid transparent; border-radius: 7px; text-align: left; padding: 4px 6px; }}
+QPushButton#BtnNav:hover {{ border-color: {BORDER}; background: {SURFACE}; }}
+QPushButton#BtnNav:checked {{ background: {SURFACE}; border-color: {INK}; }}
 
 QPushButton#IngredientPicker {{ text-align: left; font-size: 13px; padding-right: 34px; }}
 QPushButton#IngredientPicker[hasSelection="true"] {{ background: {MINT}; font-weight: 800; }}
@@ -281,7 +284,14 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
     for widget in root.findChildren(QWidget):
         # GumballZ Kit hard shadow: box-shadow: 2px 2px 0 var(--ink).
         # Qt QSS has no box-shadow, so use a zero-blur drop shadow effect.
-        if widget.objectName() in shadow_names:
+        if widget.objectName() == "BtnNav" and isinstance(widget, QPushButton) and widget.isChecked():
+            # Active tab floats above the sidebar: bigger hard shadow.
+            shadow = QGraphicsDropShadowEffect(widget)
+            shadow.setOffset(4, 4)
+            shadow.setBlurRadius(0)
+            shadow.setColor(QColor(palette["INK"]))
+            widget.setGraphicsEffect(shadow)
+        elif widget.objectName() in shadow_names:
             shadow = QGraphicsDropShadowEffect(widget)
             shadow.setOffset(2, 2)
             shadow.setBlurRadius(0)
@@ -303,7 +313,8 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
                 QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
             )
         elif isinstance(widget, QPushButton):
-            widget.setMinimumWidth(0)
+            if widget.objectName() not in ("WinBtn", "WinBtnClose"):
+                widget.setMinimumWidth(0)
         elif isinstance(widget, QTableWidget):
             widget.setMinimumWidth(0)
             widget.setSizePolicy(
@@ -316,9 +327,14 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
         active = widget.isChecked()
         for label in widget.findChildren(QLabel):
             if label.objectName() == "NavTitle":
-                label.setStyleSheet(f"color: {palette['BACKGROUND'] if active else palette['TEXT']};")
+                label.setStyleSheet(f"color: {palette['TEXT']};")
             elif label.objectName() == "NavSubtitle":
-                label.setStyleSheet(f"color: {palette['NAV_SUB_ACTIVE'] if active else palette['MUTED']};")
+                label.setStyleSheet(f"color: {palette['MUTED']};")
+            elif label.objectName() == "NavIcon":
+                label.setStyleSheet(
+                    f"background: {palette['PRIMARY']}; border: 1px solid {palette['INK']}; border-radius: 6px;"
+                    if active else "background: transparent; border: 1px solid transparent; border-radius: 6px;"
+                )
     # Rich-text labels carry literal hex colors; swap them between the
     # light-readable and dark-readable sets when the theme flips.
     to_dark = {"#0649B8": "#A7C3FF", "#15803D": "#64E7A5", "#57536D": "#C7C4D6",

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import asyncio
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QFrame,
     QGridLayout,
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QStatusBar,
     QVBoxLayout,
@@ -121,6 +123,9 @@ class MainWindow(QMainWindow):
         self._enable_startup_hw_popup: bool = enable_startup_hw_popup
 
         self.setWindowTitle("Smile Media Studio")
+        # Frameless: no OS title bar text; brand lives in the sidebar and
+        # window controls sit in the header. Drag/resize handled below.
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.resize(1360, 820)
         self.setMinimumSize(800, 520)
         self.setStyleSheet(studio_stylesheet())
@@ -151,6 +156,7 @@ class MainWindow(QMainWindow):
         # ==============================================================
         sidebar = QFrame()
         sidebar.setObjectName("SidebarRail")
+        self._sidebar = sidebar
         sidebar.setFixedWidth(248)
         sb_lay = QVBoxLayout(sidebar)
         sb_lay.setContentsMargins(14, 16, 14, 14)
@@ -250,6 +256,7 @@ class MainWindow(QMainWindow):
         # Top Telemetry Header
         header = QFrame()
         header.setObjectName("TopHeader")
+        self._header = header
         header_layout = QVBoxLayout(header)
         header_layout.setContentsMargins(18, 12, 18, 10)
         header_layout.setSpacing(8)
@@ -263,6 +270,8 @@ class MainWindow(QMainWindow):
         self.page_subtitle_lbl = QLabel(PAGE_SUBTITLES[0])
         self.page_subtitle_lbl.setObjectName("PageSubtitle")
         self.page_subtitle_lbl.setWordWrap(True)
+        self.page_heading_lbl.setMinimumWidth(0)
+        self.page_subtitle_lbl.setMinimumWidth(0)
         title_col.addWidget(self.page_heading_lbl)
         title_col.addWidget(self.page_subtitle_lbl)
         title_row.addLayout(title_col, 1)
@@ -278,6 +287,19 @@ class MainWindow(QMainWindow):
         self.sched_btn.clicked.connect(self._toggle_scheduler)
         title_row.addWidget(check_ip_btn, 0, Qt.AlignmentFlag.AlignTop)
         title_row.addWidget(self.sched_btn, 0, Qt.AlignmentFlag.AlignTop)
+        self._win_btns = []
+        for symbol, tip, slot, obj in (
+            ("−", "Thu nhỏ", self.showMinimized, "WinBtn"),
+            ("▢", "Phóng to / khôi phục", self._toggle_maximized, "WinBtn"),
+            ("✕", "Đóng", self.close, "WinBtnClose"),
+        ):
+            win_btn = QPushButton(symbol)
+            win_btn.setObjectName(obj)
+            win_btn.setFixedSize(38, 40)
+            win_btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            win_btn.setToolTip(tip)
+            win_btn.clicked.connect(slot)
+            self._win_btns.append(win_btn)
         header_layout.addLayout(title_row)
 
         self.mock_badge = make_badge("Thử nghiệm", "purple")
@@ -295,6 +317,8 @@ class MainWindow(QMainWindow):
         ):
             badge_row.addWidget(badge)
         badge_row.addStretch(1)
+        for win_btn in self._win_btns:
+            badge_row.addWidget(win_btn)
         header_layout.addLayout(badge_row)
         right_lay.addWidget(header)
 
@@ -396,6 +420,9 @@ class MainWindow(QMainWindow):
         self.refresh_hardware_banner()
         self.refresh_header()
         apply_studio_theme(self, self.ctx.config.app.ui_theme)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
 
         self.kill_switch_changed_sig.connect(self._on_kill_switch_changed_ui)
         self.ctx.vpn.on_kill_switch_change(
@@ -804,6 +831,43 @@ class MainWindow(QMainWindow):
             btn._update_visual(btn.isChecked())
         if getattr(self, "schedule_nav_btn", None) is not None:
             self.schedule_nav_btn._update_visual(self.schedule_nav_btn.isChecked())
+
+    def _toggle_maximized(self) -> None:
+        if self.isMaximized():
+            self.showNormal()
+        else:
+            self.showMaximized()
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            if isinstance(obj, QWidget) and self.isAncestorOf(obj):
+                pos = self.mapFromGlobal(event.globalPosition().toPoint())
+                if not self.isMaximized():
+                    edge = Qt.Edge(0)
+                    if pos.x() <= 6:
+                        edge |= Qt.Edge.LeftEdge
+                    if pos.x() >= self.width() - 7:
+                        edge |= Qt.Edge.RightEdge
+                    if pos.y() <= 6:
+                        edge |= Qt.Edge.TopEdge
+                    if pos.y() >= self.height() - 7:
+                        edge |= Qt.Edge.BottomEdge
+                    if edge:
+                        handle = self.windowHandle()
+                        if handle is not None and handle.startSystemResize(edge):
+                            return True
+                # Drag from header/sidebar background or their labels.
+                zone = obj
+                while zone is not None and zone not in (getattr(self, "_header", None), getattr(self, "_sidebar", None)):
+                    if isinstance(zone, (QPushButton,)):
+                        zone = None
+                        break
+                    zone = zone.parentWidget()
+                if zone is not None:
+                    handle = self.windowHandle()
+                    if handle is not None and handle.startSystemMove():
+                        return True
+        return super().eventFilter(obj, event)
 
     def refresh_header(self) -> None:
         if self.ctx.config.use_mock_muse:

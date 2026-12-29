@@ -158,6 +158,7 @@ class SidebarNavButton(QPushButton):
         lay.setSpacing(10)
 
         self.icon_lbl = QLabel()
+        self.icon_lbl.setObjectName("NavIcon")
         self.icon_lbl.setFixedSize(28, 28)
         self.icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(self.icon_lbl)
@@ -182,9 +183,26 @@ class SidebarNavButton(QPushButton):
     def _update_visual(self, active: bool) -> None:
         self.setProperty("active", active)
         pal = _theme.current_palette()
-        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, pal["BACKGROUND"] if active else pal["MUTED"], 18))
-        self.title_lbl.setStyleSheet(f"color: {pal['BACKGROUND'] if active else pal['TEXT']};")
-        self.sub_lbl.setStyleSheet(f"color: {pal['NAV_SUB_ACTIVE'] if active else pal['MUTED']};")
+        # Active tab floats (surface + ink border + hard shadow from theme),
+        # text stays ink/muted in both states and both themes.
+        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, "#24233E" if active else pal["MUTED"], 18))
+        self.icon_lbl.setStyleSheet(
+            f"background: {pal['PRIMARY']}; border: 1px solid {pal['INK']}; border-radius: 6px;"
+            if active else "background: transparent; border: 1px solid transparent; border-radius: 6px;"
+        )
+        self.title_lbl.setStyleSheet(f"color: {pal['TEXT']};")
+        self.sub_lbl.setStyleSheet(f"color: {pal['MUTED']};")
+        if active:
+            from PySide6.QtGui import QColor
+            from PySide6.QtWidgets import QGraphicsDropShadowEffect
+
+            shadow = QGraphicsDropShadowEffect(self)
+            shadow.setOffset(4, 4)
+            shadow.setBlurRadius(0)
+            shadow.setColor(QColor(pal["INK"]))
+            self.setGraphicsEffect(shadow)
+        else:
+            self.setGraphicsEffect(None)
 
 
 def icon_btn(
