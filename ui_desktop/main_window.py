@@ -204,11 +204,6 @@ class MainWindow(QMainWindow):
         self.sidebar_skills_btn.clicked.connect(self._open_skills_hub_from_sidebar)
         sb_lay.addWidget(self.sidebar_skills_btn)
 
-        self.theme_btn = icon_btn("Giao diện tối", "moon", variant="secondary")
-        self.theme_btn.setMinimumHeight(40)
-        self.theme_btn.setToolTip("Chuyển giao diện sáng/tối kiểu GumballZ Kit")
-        self.theme_btn.clicked.connect(self._toggle_theme)
-        sb_lay.addWidget(self.theme_btn)
 
         sb_lay.addStretch(1)
 
@@ -348,6 +343,7 @@ class MainWindow(QMainWindow):
             self.runner,
             self.show_status,
             on_hardware_refresh=self._on_settings_saved,
+            on_theme_change=self._set_theme,
         )
 
         self.tabs.addWidget(self.accounts_tab)
@@ -400,7 +396,6 @@ class MainWindow(QMainWindow):
         self.refresh_hardware_banner()
         self.refresh_header()
         apply_studio_theme(self, self.ctx.config.app.ui_theme)
-        self._sync_theme_btn()
 
         self.kill_switch_changed_sig.connect(self._on_kill_switch_changed_ui)
         self.ctx.vpn.on_kill_switch_change(
@@ -795,20 +790,16 @@ class MainWindow(QMainWindow):
     async def _start_scheduler_async(self) -> None:
         self.ctx.scheduler.start()
 
-    def _sync_theme_btn(self) -> None:
-        dark = self.ctx.config.app.ui_theme == "dark"
-        self.theme_btn.setText("Giao diện sáng" if dark else "Giao diện tối")
-        self.theme_btn.setIcon(svg_icon("sun" if dark else "moon", "#24233E" if not dark else "#F7F5FF", 16))
-
-    def _toggle_theme(self) -> None:
+    def _set_theme(self, name: str) -> None:
         cfg = self.ctx.config
-        cfg.app.ui_theme = "light" if cfg.app.ui_theme == "dark" else "dark"
+        cfg.app.ui_theme = "dark" if name == "dark" else "light"
         try:
             cfg.save()
         except Exception:
             pass
         apply_studio_theme(self, cfg.app.ui_theme)
-        self._sync_theme_btn()
+        if getattr(self, "settings_tab", None) is not None:
+            self.settings_tab.sync_theme_buttons()
         for btn in self._nav_buttons:
             btn._update_visual(btn.isChecked())
         if getattr(self, "schedule_nav_btn", None) is not None:

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPlainTextEdit,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -44,6 +45,7 @@ class SettingsTab(QWidget):
         runner: AsyncioEngineRunner,
         notify_cb,
         on_hardware_refresh=None,
+        on_theme_change=None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -51,6 +53,7 @@ class SettingsTab(QWidget):
         self.runner = runner
         self.notify = notify_cb
         self.on_hardware_refresh = on_hardware_refresh
+        self.on_theme_change = on_theme_change
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -73,6 +76,29 @@ class SettingsTab(QWidget):
         lt = QLabel("Cấu hình hệ thống, AI & thương hiệu")
         lt.setObjectName("SectionTitle")
         ll.addWidget(lt)
+
+        theme_row = QHBoxLayout()
+        theme_row.setSpacing(8)
+        theme_lbl = QLabel("Giao diện")
+        theme_lbl.setObjectName("FieldLabel")
+        theme_row.addWidget(theme_lbl)
+        seg = QFrame()
+        seg.setObjectName("Segmented")
+        seg_lay = QHBoxLayout(seg)
+        seg_lay.setContentsMargins(3, 3, 3, 3)
+        seg_lay.setSpacing(3)
+        self.theme_light_btn = QPushButton("Sáng")
+        self.theme_dark_btn = QPushButton("Tối")
+        for btn, name in ((self.theme_light_btn, "light"), (self.theme_dark_btn, "dark")):
+            btn.setObjectName("ModeBtn")
+            btn.setCheckable(True)
+            btn.setMinimumHeight(32)
+            btn.setMinimumWidth(0)
+            btn.clicked.connect(lambda _c=False, n=name: self._pick_theme(n))
+            seg_lay.addWidget(btn, 1)
+        theme_row.addWidget(seg, 1)
+        ll.addLayout(theme_row)
+        self.sync_theme_buttons()
 
         chk_row = QHBoxLayout()
         self.mock_chk = ToggleSwitch("Chế độ thử nghiệm")
@@ -341,6 +367,16 @@ class SettingsTab(QWidget):
 
         self.refresh_hma_status()
         self.refresh_logs()
+
+    def sync_theme_buttons(self) -> None:
+        dark = self.ctx.config.app.ui_theme == "dark"
+        self.theme_light_btn.setChecked(not dark)
+        self.theme_dark_btn.setChecked(dark)
+
+    def _pick_theme(self, name: str) -> None:
+        if self.on_theme_change is not None:
+            self.on_theme_change(name)
+        self.sync_theme_buttons()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

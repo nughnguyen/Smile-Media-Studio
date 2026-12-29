@@ -142,6 +142,7 @@ QLabel#PageTitleSmall {{ color: {TEXT}; font-size: 20px; font-weight: 800; }}
 QLabel#EmptyState {{ color: {MUTED}; background: {INPUT}; border: 2px dashed {BORDER}; border-radius: 7px; padding: 18px; font-size: 13px; }}
 QLabel#StepBadge {{ background: {PRIMARY}; color: #24233E; border: 2px solid {INK}; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 800; }}
 QLabel#VpnNotice {{ background: {WARNING_BG}; color: #24233E; border: 2px solid {INK}; border-radius: 6px; padding: 8px 12px; font-weight: 700; }}
+QFrame#Segmented {{ background: {SURFACE}; border: 2px solid {INK}; border-radius: 6px; }}
 QPushButton#ModeBtn {{ background: transparent; color: {MUTED}; border: 2px solid transparent; border-radius: 4px; padding: 6px 4px; font-size: 13px; font-weight: 700; }}
 QPushButton#ModeBtn:hover {{ background: {SIDEBAR}; color: {TEXT}; }}
 QPushButton#ModeBtn:checked {{ background: {INK}; color: {BACKGROUND}; border-color: {INK}; font-weight: 800; }}
