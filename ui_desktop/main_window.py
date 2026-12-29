@@ -467,8 +467,32 @@ class MainWindow(QMainWindow):
                 if not silent:
                     QMessageBox.information(self, "Smile Media Studio", f"Bạn đang dùng bản mới nhất ({release.get('current_version')}).")
                 return
-            answer = QMessageBox.question(self, "Có bản cập nhật mới", f"Phiên bản {release.get('tag_name')} đã sẵn sàng. Tải và cài đặt ngay?")
-            if answer != QMessageBox.StandardButton.Yes:
+            if silent:
+                import time as _time
+
+                if str(release.get("tag_name", "")) == self.updater.skipped_version():
+                    return
+                if _time.time() < self.updater.remind_after():
+                    return
+            box = QMessageBox(self)
+            box.setWindowTitle("Có bản cập nhật mới")
+            box.setText(f"Phiên bản {release.get('tag_name')} đã sẵn sàng (bạn đang dùng {release.get('current_version')}).")
+            box.setInformativeText("Cập nhật ngay để tải và cài đặt bản mới, bỏ qua phiên bản này, hoặc hẹn nhắc lại sau 24 giờ.")
+            btn_now = box.addButton("Cập nhật ngay", QMessageBox.ButtonRole.AcceptRole)
+            btn_skip = box.addButton("Bỏ qua phiên bản này", QMessageBox.ButtonRole.DestructiveRole)
+            btn_later = box.addButton("Nhắc lại sau", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(btn_now)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked is btn_skip:
+                self.updater.skip_version(str(release.get("tag_name", "")))
+                self.show_status(f"Đã bỏ qua bản cập nhật {release.get('tag_name')}.")
+                return
+            if clicked is btn_later:
+                self.updater.remind_later(24)
+                self.show_status("Sẽ nhắc cập nhật lại sau 24 giờ.")
+                return
+            if clicked is not btn_now:
                 return
 
             async def download():

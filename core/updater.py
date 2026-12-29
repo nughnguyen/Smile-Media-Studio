@@ -37,12 +37,46 @@ class ReleaseUpdater:
             saved = ""
         return saved or "nughnguyen/Smile-Media-Studio"
 
+    def _settings(self) -> dict:
+        try:
+            data = json.loads(self.settings_path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    def _save_settings(self, data: dict) -> None:
+        self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+        self.settings_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def skipped_version(self) -> str:
+        return str(self._settings().get("skipped_version", "")).strip()
+
+    def skip_version(self, version: str) -> None:
+        data = self._settings()
+        data["skipped_version"] = version
+        data.pop("remind_after", None)
+        self._save_settings(data)
+
+    def remind_after(self) -> float:
+        try:
+            return float(self._settings().get("remind_after", 0) or 0)
+        except Exception:
+            return 0.0
+
+    def remind_later(self, hours: float = 24.0) -> None:
+        import time
+
+        data = self._settings()
+        data["remind_after"] = time.time() + hours * 3600
+        self._save_settings(data)
+
     def save_repository(self, repository: str) -> str:
         normalized = repository.strip().removeprefix("https://github.com/").strip("/")
         if not normalized or len(normalized.split("/")) != 2 or any(part in ("", ".", "..") for part in normalized.split("/")):
             raise ValueError("Nhập repo GitHub dạng owner/repository.")
-        self.settings_path.parent.mkdir(parents=True, exist_ok=True)
-        self.settings_path.write_text(json.dumps({"repository": normalized}, ensure_ascii=False), encoding="utf-8")
+        data = self._settings()
+        data["repository"] = normalized
+        self._save_settings(data)
         return normalized
 
     def check(self) -> dict[str, Any]:
