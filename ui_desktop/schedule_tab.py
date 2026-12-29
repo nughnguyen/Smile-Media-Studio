@@ -9,7 +9,7 @@ from uuid import uuid4
 from PySide6.QtCore import Qt, QDate, QTime, QTimer, QProcess, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QDateTimeEdit, QFileDialog, QFrame, QHBoxLayout,
+    QAbstractItemView, QApplication, QAbstractSpinBox, QComboBox, QDateEdit, QDateTimeEdit, QFileDialog, QFrame, QHBoxLayout,
     QGridLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QSizePolicy, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTimeEdit,
     QDialog, QInputDialog, QListWidget, QListWidgetItem, QSpinBox, QTextBrowser,
@@ -385,6 +385,7 @@ class ScheduleTab(QWidget):
         self.media_stack.addWidget(self.media_empty)
 
         self.media_table = QTableWidget(0, 8)
+        self.media_table.verticalHeader().setVisible(False)
         self.media_table.setHorizontalHeaderLabels(
             ["Chọn", "STT", "Tên file", "Loại", "Kích thước", "Thời lượng", "Đã thêm", "Thao tác"])
         self.media_table.setMinimumWidth(0)
@@ -580,6 +581,8 @@ class ScheduleTab(QWidget):
         self.schedule_table = QTableWidget(0, 7)
         self.schedule_table.setHorizontalHeaderLabels(
             ["STT", "Thời gian", "Video", "Tài khoản", "Nền tảng", "Caption", "Trạng thái"])
+        self.schedule_table.verticalHeader().setVisible(False)
+        self.schedule_table.cellDoubleClicked.connect(self._copy_cell_text)
         self.schedule_table.setMinimumWidth(0)
         self.schedule_table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.schedule_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -769,11 +772,17 @@ class ScheduleTab(QWidget):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, post.id)
                 if col in (2, 3, 5, 6):
-                    item.setToolTip(value)
+                    item.setToolTip(value + "\n(double-click để copy)")
                 self.schedule_table.setItem(row, col, item)
         self.schedule_stack.setCurrentIndex(1 if self.posts else 0)
         self._update_action_states()
         self._update_summary_counts()
+
+    def _copy_cell_text(self, row: int, col: int) -> None:
+        item = self.schedule_table.item(row, col)
+        if item is not None and item.text():
+            QApplication.clipboard().setText(item.toolTip().split("\n(double-click")[0] or item.text())
+            self.notify("Đã copy nội dung ô vào clipboard.")
 
     def _update_action_states(self) -> None:
         has_posts = bool(self.posts)
