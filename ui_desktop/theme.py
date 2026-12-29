@@ -3,9 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import cv2
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QComboBox,
     QFrame,
     QGraphicsDropShadowEffect,
@@ -264,6 +265,19 @@ def studio_stylesheet() -> str:
 STUDIO_STYLESHEET = _stylesheet(PALETTES["light"])
 
 
+class _NoWheelFilter(QObject):
+    """Hovering a date/time/spin/combo box and scrolling must not change it."""
+
+    def eventFilter(self, obj, event):  # noqa: N802
+        if event.type() == QEvent.Type.Wheel and isinstance(obj, (QAbstractSpinBox, QComboBox)):
+            event.ignore()
+            return True
+        return super().eventFilter(obj, event)
+
+
+_NO_WHEEL_FILTER = _NoWheelFilter()
+
+
 def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
     """Apply the shared light QSS.
 
@@ -309,11 +323,14 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
                 widget.setWordWrap(True)
             if widget.objectName() != "BrandLogo":
                 widget.setMinimumWidth(0)
-        elif isinstance(widget, QComboBox):
-            widget.setMinimumContentsLength(12)
-            widget.setSizeAdjustPolicy(
-                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-            )
+        elif isinstance(widget, (QComboBox, QAbstractSpinBox)):
+            widget.installEventFilter(_NO_WHEEL_FILTER)
+            widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            if isinstance(widget, QComboBox):
+                widget.setMinimumContentsLength(12)
+                widget.setSizeAdjustPolicy(
+                    QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+                )
         elif isinstance(widget, QPushButton):
             if widget.objectName() not in ("WinBtn", "WinBtnClose"):
                 widget.setMinimumWidth(0)
