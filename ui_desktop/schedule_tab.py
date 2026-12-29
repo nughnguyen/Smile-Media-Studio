@@ -50,7 +50,8 @@ class ScheduleTab(QWidget):
 
         page = QWidget()
         page.setObjectName("SchedulePage")
-        page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        page.setMinimumWidth(0)
+        page.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Minimum)
         root = QVBoxLayout(page)
         root.setContentsMargins(12, 10, 12, 12)
         root.setSpacing(8)
@@ -256,16 +257,18 @@ class ScheduleTab(QWidget):
         list_col.addWidget(acc_title)
         self.accounts_table = QTableWidget(0, 4)
         self.accounts_table.setHorizontalHeaderLabels(["Tài khoản", "Nền tảng", "Đăng nhập", "Thao tác"])
+        self.accounts_table.setMinimumWidth(0)
+        self.accounts_table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.accounts_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.accounts_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.accounts_table.setMinimumHeight(132)
         header = self.accounts_table.horizontalHeader()
         header.setSectionResizeMode(0, header.ResizeMode.Stretch)
-        header.setSectionResizeMode(1, header.ResizeMode.Fixed)
-        header.setSectionResizeMode(2, header.ResizeMode.Fixed)
+        header.setSectionResizeMode(1, header.ResizeMode.Stretch)
+        header.setSectionResizeMode(2, header.ResizeMode.Stretch)
         self.accounts_table.setColumnWidth(1, 104)
         self.accounts_table.setColumnWidth(2, 88)
-        header.setSectionResizeMode(3, header.ResizeMode.Fixed)
+        header.setSectionResizeMode(3, header.ResizeMode.Stretch)
         self.accounts_table.setColumnWidth(3, 152)
         list_col.addWidget(self.accounts_table, 1)
         self._sync_platform_form()
@@ -383,13 +386,15 @@ class ScheduleTab(QWidget):
         self.media_table = QTableWidget(0, 8)
         self.media_table.setHorizontalHeaderLabels(
             ["Chọn", "STT", "Tên file", "Loại", "Kích thước", "Thời lượng", "Đã thêm", "Thao tác"])
+        self.media_table.setMinimumWidth(0)
+        self.media_table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.media_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.media_table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         _mh = self.media_table.horizontalHeader()
-        for _col, _mode in ((0, _mh.ResizeMode.Fixed), (1, _mh.ResizeMode.Fixed),
-                            (2, _mh.ResizeMode.Stretch), (3, _mh.ResizeMode.ResizeToContents),
-                            (4, _mh.ResizeMode.ResizeToContents), (5, _mh.ResizeMode.ResizeToContents),
-                            (6, _mh.ResizeMode.ResizeToContents), (7, _mh.ResizeMode.Fixed)):
+        for _col, _mode in ((0, _mh.ResizeMode.Stretch), (1, _mh.ResizeMode.Stretch),
+                            (2, _mh.ResizeMode.Stretch), (3, _mh.ResizeMode.Stretch),
+                            (4, _mh.ResizeMode.Stretch), (5, _mh.ResizeMode.Stretch),
+                            (6, _mh.ResizeMode.Stretch), (7, _mh.ResizeMode.Stretch)):
             _mh.setSectionResizeMode(_col, _mode)
         self.media_table.setColumnWidth(0, 44)
         self.media_table.setColumnWidth(1, 40)
@@ -548,13 +553,15 @@ class ScheduleTab(QWidget):
         self.schedule_table = QTableWidget(0, 7)
         self.schedule_table.setHorizontalHeaderLabels(
             ["STT", "Thời gian", "Video", "Tài khoản", "Nền tảng", "Caption", "Trạng thái"])
+        self.schedule_table.setMinimumWidth(0)
+        self.schedule_table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.schedule_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.schedule_table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         _sh = self.schedule_table.horizontalHeader()
-        for _col, _mode in ((0, _sh.ResizeMode.Fixed), (1, _sh.ResizeMode.ResizeToContents),
+        for _col, _mode in ((0, _sh.ResizeMode.Stretch), (1, _sh.ResizeMode.Stretch),
                             (2, _sh.ResizeMode.Stretch), (3, _sh.ResizeMode.Stretch),
-                            (4, _sh.ResizeMode.ResizeToContents), (5, _sh.ResizeMode.Stretch),
-                            (6, _sh.ResizeMode.ResizeToContents)):
+                            (4, _sh.ResizeMode.Stretch), (5, _sh.ResizeMode.Stretch),
+                            (6, _sh.ResizeMode.Stretch)):
             _sh.setSectionResizeMode(_col, _mode)
         self.schedule_table.setColumnWidth(0, 40)
         self.schedule_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
