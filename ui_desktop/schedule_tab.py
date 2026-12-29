@@ -263,10 +263,10 @@ class ScheduleTab(QWidget):
         header.setSectionResizeMode(0, header.ResizeMode.Stretch)
         header.setSectionResizeMode(1, header.ResizeMode.Fixed)
         header.setSectionResizeMode(2, header.ResizeMode.Fixed)
-        self.accounts_table.setColumnWidth(1, 92)
+        self.accounts_table.setColumnWidth(1, 104)
         self.accounts_table.setColumnWidth(2, 88)
         header.setSectionResizeMode(3, header.ResizeMode.Fixed)
-        self.accounts_table.setColumnWidth(3, 122)
+        self.accounts_table.setColumnWidth(3, 152)
         list_col.addWidget(self.accounts_table, 1)
         self._sync_platform_form()
 
@@ -625,6 +625,7 @@ class ScheduleTab(QWidget):
             if account.profile_dir:
                 open_btn = QPushButton("Chrome")
                 open_btn.setFixedHeight(32)
+                open_btn.setStyleSheet("padding: 2px 6px;")
                 open_btn.setMinimumWidth(0)
                 open_btn.setToolTip("Mở hồ sơ Chrome của tài khoản này")
                 open_btn.clicked.connect(lambda _c=False, aid=account.id: self._open_profile_of(aid))
@@ -632,6 +633,7 @@ class ScheduleTab(QWidget):
             del_btn = QPushButton("Xóa")
             del_btn.setObjectName("BtnDanger")
             del_btn.setFixedHeight(32)
+            del_btn.setStyleSheet("padding: 2px 6px;")
             del_btn.setMinimumWidth(0)
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
