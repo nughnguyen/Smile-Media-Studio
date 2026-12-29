@@ -46,6 +46,7 @@ class SettingsTab(QWidget):
         notify_cb,
         on_hardware_refresh=None,
         on_theme_change=None,
+        on_check_update=None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -54,6 +55,7 @@ class SettingsTab(QWidget):
         self.notify = notify_cb
         self.on_hardware_refresh = on_hardware_refresh
         self.on_theme_change = on_theme_change
+        self.on_check_update = on_check_update
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -245,10 +247,16 @@ class SettingsTab(QWidget):
         ll.addLayout(form)
 
         ll.addStretch(1)
-        save_cfg_btn = icon_btn("Lưu Toàn Bộ Cấu Hình Hệ Thống", "check", variant="primary")
+        save_cfg_btn = icon_btn("Lưu toàn bộ cấu hình hệ thống", "check", variant="primary")
         save_cfg_btn.setMinimumHeight(36)
         save_cfg_btn.clicked.connect(self._save_core_config)
         ll.addWidget(save_cfg_btn)
+        update_btn = QPushButton("Kiểm tra cập nhật")
+        update_btn.setObjectName("BtnSecondary")
+        update_btn.setMinimumHeight(32)
+        update_btn.setToolTip("Kiểm tra phiên bản mới trên GitHub")
+        update_btn.clicked.connect(lambda: self.on_check_update() if self.on_check_update else None)
+        ll.addWidget(update_btn, 0, Qt.AlignmentFlag.AlignLeft)
         top_row.addWidget(left_card, 1)
 
         # ==============================================================

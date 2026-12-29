@@ -32,9 +32,10 @@ class ReleaseUpdater:
         if env:
             return env
         try:
-            return str(json.loads(self.settings_path.read_text(encoding="utf-8")).get("repository", "")).strip()
+            saved = str(json.loads(self.settings_path.read_text(encoding="utf-8")).get("repository", "")).strip()
         except Exception:
-            return ""
+            saved = ""
+        return saved or "nughnguyen/Smile-Media-Studio"
 
     def save_repository(self, repository: str) -> str:
         normalized = repository.strip().removeprefix("https://github.com/").strip("/")

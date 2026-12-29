@@ -353,6 +353,7 @@ class MainWindow(QMainWindow):
             self.show_status,
             on_hardware_refresh=self._on_settings_saved,
             on_theme_change=self._set_theme,
+            on_check_update=lambda: self._check_for_update(allow_configure=True),
         )
 
         self.tabs.addWidget(self.accounts_tab)
@@ -391,10 +392,9 @@ class MainWindow(QMainWindow):
         self.main_tabs.setCurrentIndex(0 if self._has_valid_vpn_exit() else 1)
         self.schedule_nav_btn.setChecked(self.main_tabs.currentIndex() == 1)
         self.updater = ReleaseUpdater(self.ctx.config.storage_path / "smile_update.json")
-        app_menu = self.menuBar().addMenu("Smile Media Studio")
-        update_action = app_menu.addAction("Kiểm tra cập nhật")
-        update_action.triggered.connect(lambda: self._check_for_update(allow_configure=True))
-        QTimer.singleShot(5000, lambda: self._check_for_update(allow_configure=False, silent=True) if self.updater.repository() else None)
+        self.menuBar().setVisible(False)
+        # Auto-check for updates on every launch; silent unless a new version exists.
+        QTimer.singleShot(3000, lambda: self._check_for_update(allow_configure=False, silent=True))
         self.show_status("Smile Media Studio đã sẵn sàng hoạt động.")
 
         # Periodic Refresh Timer
