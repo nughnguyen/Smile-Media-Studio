@@ -124,8 +124,9 @@ class MainWindow(QMainWindow):
         # Empty title: keep the native window frame and its
         # minimize/maximize/close buttons, just no "Smile Media Studio" text.
         self.setWindowTitle("")
-        self.resize(1360, 820)
-        self.setMinimumSize(800, 520)
+        self.resize(1360, 765)  # 16:9
+        self.setMinimumSize(960, 540)  # 16:9
+        self._enforcing_16_9 = False
         self.setStyleSheet(studio_stylesheet())
 
         self._root_gate_stack = QStackedWidget()
@@ -936,6 +937,20 @@ class MainWindow(QMainWindow):
             return
         self.main_tabs.setCurrentIndex(0)
         self.tabs.setCurrentIndex(index)
+
+    def resizeEvent(self, event) -> None:
+        # The app window always keeps a standard 16:9 aspect ratio.
+        super().resizeEvent(event)
+        if getattr(self, "_enforcing_16_9", False) or self.isMaximized() or self.isFullScreen():
+            return
+        width, height = event.size().width(), event.size().height()
+        target_h = round(width * 9 / 16)
+        if abs(height - target_h) > 2:
+            self._enforcing_16_9 = True
+            try:
+                self.resize(width, target_h)
+            finally:
+                self._enforcing_16_9 = False
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self._timer.stop()

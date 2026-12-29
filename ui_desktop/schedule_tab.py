@@ -90,35 +90,16 @@ class ScheduleTab(QWidget):
         self._due_timer.timeout.connect(self._publish_due_browser_posts)
         self._due_timer.start(30000)
 
-        self.splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.splitter.setChildrenCollapsible(False)
-        self.splitter.setHandleWidth(12)
-        root.addWidget(self.splitter, 1)
-
-        self.left_panel = QWidget()
-        self.left_panel.setMinimumWidth(0)
-        self.left_layout = QGridLayout(self.left_panel)
-        self.left_layout.setContentsMargins(0, 0, 0, 0)
-        self.left_layout.setHorizontalSpacing(8)
-        self.left_layout.setVerticalSpacing(8)
-
+        # Compact single-column flow (no bento grid): accounts, videos,
+        # planning, then created schedules — each full width.
         self._build_connection_step()
         self._build_video_step()
         self._build_planning_step()
-        self.left_layout.addWidget(self.connection_card, 0, 0)
-        self.left_layout.addWidget(self.video_card, 0, 1)
-        self.left_layout.addWidget(self.planning_card, 1, 0, 1, 2)
-        self.left_layout.setColumnStretch(0, 4)
-        self.left_layout.setColumnStretch(1, 6)
-        self.left_layout.setRowStretch(0, 5)
-        self.left_layout.setRowStretch(1, 4)
-        self.splitter.addWidget(self.left_panel)
-
         self._build_schedule_panel()
-        self.splitter.addWidget(self.schedule_panel)
-        self.splitter.setStretchFactor(0, 3)
-        self.splitter.setStretchFactor(1, 2)
-        self.splitter.setSizes([600, 400])
+        root.addWidget(self.connection_card)
+        root.addWidget(self.video_card)
+        root.addWidget(self.planning_card)
+        root.addWidget(self.schedule_panel, 1)
 
         self.scroll.setWidget(page)
         self.refresh_data()
@@ -173,6 +154,16 @@ class ScheduleTab(QWidget):
     def _build_connection_step(self) -> None:
         card, layout = self._card("Tài khoản mạng xã hội", "Bước 1", "StepConnect")
         self.connection_card = card
+        body = QHBoxLayout()
+        body.setSpacing(14)
+        form_col = QVBoxLayout()
+        form_col.setSpacing(7)
+        list_col = QVBoxLayout()
+        list_col.setSpacing(7)
+        body.addLayout(form_col, 2)
+        body.addLayout(list_col, 3)
+        layout.addLayout(body)
+        layout = form_col
         info = QLabel("Chọn nền tảng rồi đăng nhập một lần — app tự lưu phiên đăng nhập (cookie/token) mã hóa trên máy.")
         info.setObjectName("PageSubtitle")
         info.setWordWrap(True)
@@ -262,12 +253,12 @@ class ScheduleTab(QWidget):
         # Saved accounts list
         acc_title = QLabel("Tài khoản đã lưu")
         acc_title.setObjectName("FieldLabel")
-        layout.addWidget(acc_title)
+        list_col.addWidget(acc_title)
         self.accounts_table = QTableWidget(0, 4)
         self.accounts_table.setHorizontalHeaderLabels(["Tài khoản", "Nền tảng", "Đăng nhập", "Thao tác"])
         self.accounts_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.accounts_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.accounts_table.setMinimumHeight(120)
+        self.accounts_table.setMinimumHeight(132)
         header = self.accounts_table.horizontalHeader()
         header.setSectionResizeMode(0, header.ResizeMode.Stretch)
         header.setSectionResizeMode(1, header.ResizeMode.Fixed)
@@ -276,7 +267,7 @@ class ScheduleTab(QWidget):
         self.accounts_table.setColumnWidth(2, 88)
         header.setSectionResizeMode(3, header.ResizeMode.Fixed)
         self.accounts_table.setColumnWidth(3, 122)
-        layout.addWidget(self.accounts_table, 1)
+        list_col.addWidget(self.accounts_table, 1)
         self._sync_platform_form()
 
     def _pick_fb_kind(self, key: str) -> None:
@@ -450,10 +441,6 @@ class ScheduleTab(QWidget):
         self.privacy_combo.addItem("Bạn bè", "friends")
         self.privacy_combo.addItem("Công khai", "everyone")
         self.privacy_combo.setToolTip("Áp dụng cho video đăng bằng TikTok. Nền tảng khác dùng quyền riêng tư mặc định của trang đăng.")
-        privacy_row = QHBoxLayout()
-        privacy_row.addLayout(self._field("Quyền riêng tư video (TikTok)", self.privacy_combo), 1)
-        privacy_row.addStretch(2)
-        layout.addLayout(privacy_row)
 
         self.caption = QPlainTextEdit()
         self.caption.setPlaceholderText("Caption dùng chung cho các video đã chọn")
@@ -480,6 +467,7 @@ class ScheduleTab(QWidget):
         self.plan_button.setObjectName("Primary")
         self.plan_button.setMinimumHeight(42)
         self.plan_button.clicked.connect(self._make_schedule)
+        caption_row.addLayout(self._field("Quyền riêng tư (TikTok)", self.privacy_combo))
         caption_row.addWidget(self.muse_caption_button, 0, Qt.AlignmentFlag.AlignBottom)
         caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(caption_row)
@@ -549,35 +537,6 @@ class ScheduleTab(QWidget):
         self.schedule_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.schedule_stack.addWidget(self.schedule_table)
         layout.addWidget(self.schedule_stack, 1)
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        orientation = Qt.Orientation.Vertical if self.width() < 1050 else Qt.Orientation.Horizontal
-        if self.splitter.orientation() != orientation:
-            self.splitter.setOrientation(orientation)
-            if orientation == Qt.Orientation.Horizontal:
-                self.splitter.setSizes([self.width() * 3 // 5, self.width() * 2 // 5])
-            else:
-                self.splitter.setSizes([590, 590])
-        narrow = self.width() < 1050
-        if getattr(self, "_compact_layout", None) != narrow:
-            if narrow:
-                self.left_layout.addWidget(self.connection_card, 0, 0)
-                self.left_layout.addWidget(self.video_card, 1, 0)
-                self.left_layout.addWidget(self.planning_card, 2, 0)
-                self.left_layout.setColumnStretch(0, 1)
-                self.left_layout.setColumnStretch(1, 0)
-                for row in range(3):
-                    self.left_layout.setRowStretch(row, 0)
-            else:
-                self.left_layout.addWidget(self.connection_card, 0, 0)
-                self.left_layout.addWidget(self.video_card, 0, 1)
-                self.left_layout.addWidget(self.planning_card, 1, 0, 1, 2)
-                self.left_layout.setColumnStretch(0, 4)
-                self.left_layout.setColumnStretch(1, 6)
-                self.left_layout.setRowStretch(0, 5)
-                self.left_layout.setRowStretch(1, 4)
-            self._compact_layout = narrow
 
     def _refresh_vpn_notice(self) -> None:
         result = self.ctx.vpn.last_exit_result
