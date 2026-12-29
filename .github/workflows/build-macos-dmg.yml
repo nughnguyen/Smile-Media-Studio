@@ -3,7 +3,6 @@ name: Build Smile Media Studio Release (Windows x64 + macOS Apple Silicon & Inte
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
     tags: ["v*"]
 
 permissions:
@@ -35,6 +34,8 @@ jobs:
         shell: pwsh
         env:
           QT_QPA_PLATFORM: offscreen
+          NO_PROXY: "127.0.0.1,localhost"
+          no_proxy: "127.0.0.1,localhost"
         run: |
           pytest -q tests
 
@@ -84,6 +85,8 @@ jobs:
       - name: Run automated pytest suite on macOS
         env:
           QT_QPA_PLATFORM: offscreen
+          NO_PROXY: "127.0.0.1,localhost"
+          no_proxy: "127.0.0.1,localhost"
         run: |
           pytest -q tests
 
@@ -114,11 +117,11 @@ jobs:
       - name: List unified release packages
         run: ls -lh release_packages/
 
-      - name: Publish Smile Media Studio Release v2.2.0
+      - name: Publish Smile Media Studio Release v2.3.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2.0
-          name: "Smile Media Studio v2.2.0 — AI video and multi-platform scheduling"
+          tag_name: v2.3.0
+          name: "Smile Media Studio v2.3.0 — AI video and multi-platform scheduling"
           make_latest: "true"
           body: |
             ## ⚡ Mới Trong Bản v2.1.0 — Kho Tuyệt Kỹ Làm Video AI Toàn Mạng (GitHub & Diễn Đàn)
