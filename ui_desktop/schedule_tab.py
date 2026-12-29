@@ -342,7 +342,9 @@ class ScheduleTab(QWidget):
         account_row = QHBoxLayout()
         account_row.setSpacing(8)
         account_row.addLayout(self._field("Fanpage", self.account_combo), 1)
-        self.disconnect_button = QPushButton("Ngắt Page")
+        self.disconnect_button = QPushButton("Xóa tài khoản")
+        self.disconnect_button.setObjectName("BtnDanger")
+        self.disconnect_button.setToolTip("Xóa tài khoản đang chọn ở Bước 3, kèm lịch của tài khoản đó")
         self.disconnect_button.setMinimumHeight(34)
         self.disconnect_button.clicked.connect(self._disconnect_page)
         dates = QHBoxLayout()
@@ -679,15 +681,23 @@ class ScheduleTab(QWidget):
     def _disconnect_page(self) -> None:
         account_id = self.account_combo.currentData()
         if account_id is None:
+            QMessageBox.information(self, "Chưa chọn tài khoản", "Chọn tài khoản ở Bước 3 rồi bấm Xóa tài khoản.")
             return
-        answer = QMessageBox.question(self, "Ngắt Fanpage", "Ngắt kết nối Page đã chọn?")
+        account = next((item for item in self.accounts if item.id == account_id), None)
+        name = account.display_name if account else "tài khoản đã chọn"
+        answer = QMessageBox.question(
+            self, "Xóa tài khoản",
+            f"Xóa {name} khỏi app? Lịch đăng của tài khoản này và hồ sơ Chrome đã đăng nhập cũng bị xóa. "
+            "Tài khoản trên nền tảng không bị ảnh hưởng.",
+        )
         if answer != QMessageBox.StandardButton.Yes:
             return
         try:
-            self.service.disconnect_page(int(account_id))
+            self.service.delete_account(int(account_id))
             self.refresh_data()
+            self.notify(f"Đã xóa tài khoản {name}.")
         except Exception as exc:
-            QMessageBox.warning(self, "Chưa thể ngắt Page", str(exc))
+            QMessageBox.warning(self, "Chưa thể xóa tài khoản", str(exc))
 
     def _delete_selected(self) -> None:
         ids = self._selected_post_ids()

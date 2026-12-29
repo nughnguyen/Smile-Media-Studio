@@ -313,14 +313,25 @@ class PublishingService:
             session.commit()
 
     def disconnect_page(self, account_id: int) -> None:
+        self.delete_account(account_id)
+
+    def delete_account(self, account_id: int) -> None:
+        """Delete a publishing account, its scheduled posts and Chrome profile."""
         with self.db.session() as session:
             account = session.get(PublisherAccount, account_id)
             if account is None:
                 return
-            if session.exec(select(ScheduledPost.id).where(ScheduledPost.account_id == account_id)).first() is not None:
-                raise ValueError("Page còn lịch đăng. Hãy xử lý hoặc xóa lịch chờ trước khi ngắt kết nối.")
+            profile_dir = account.profile_dir
+            for post in session.exec(
+                select(ScheduledPost).where(ScheduledPost.account_id == account_id)
+            ).all():
+                session.delete(post)
             session.delete(account)
             session.commit()
+        if profile_dir:
+            target = Path(profile_dir)
+            if target.is_dir() and "publisher_profiles" in target.parts:
+                shutil.rmtree(target, ignore_errors=True)
 
     def publish_scheduled(self, post_id: int) -> str:
         with self.db.session() as session:
