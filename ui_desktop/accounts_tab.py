@@ -852,7 +852,7 @@ class AccountsTab(QWidget):
         self.table.setRowCount(len(accounts))
         for row_idx, acc in enumerate(accounts):
             assert acc.id is not None
-            self.table.setRowHeight(row_idx, 64)
+            self.table.setRowHeight(row_idx, 76)
             id_item = QTableWidgetItem(f"{acc.id:02d}")
             id_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row_idx, 0, id_item)
@@ -972,6 +972,7 @@ class AccountsTab(QWidget):
                 rst_item = QTableWidgetItem(reset_str)
                 rst_item.setToolTip(reset_tip)
 
+            pbar.setFixedHeight(22)
             pb_lay.addWidget(pbar)
             self.table.setCellWidget(row_idx, 3, pb_wrap)
             self.table.setItem(row_idx, 4, rst_item)
@@ -1004,7 +1005,8 @@ class AccountsTab(QWidget):
             details = QLabel(f"{reset_str} · {net_str}")
             details.setObjectName("MutedText")
             details.setStyleSheet("font-size: 10px;")
-            details.setWordWrap(True)
+            details.setWordWrap(False)
+            details.setMinimumWidth(0)
             details.setToolTip(net_item.toolTip())
             pb_lay.addWidget(details)
             pb_wrap.setToolTip("\n".join(part for part in (pb_wrap.toolTip(), rst_item.toolTip(), net_item.toolTip()) if part))
