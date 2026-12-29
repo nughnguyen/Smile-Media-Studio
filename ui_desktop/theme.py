@@ -332,7 +332,7 @@ def apply_studio_theme(root: QWidget, theme_name: str = "light") -> None:
                     QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
                 )
         elif isinstance(widget, QPushButton):
-            if widget.objectName() not in ("WinBtn", "WinBtnClose"):
+            if widget.objectName() not in ("WinBtn", "WinBtnClose") and widget.minimumWidth() == 0:
                 widget.setMinimumWidth(0)
         elif isinstance(widget, QTableWidget):
             # Tables are display-only: double-click must not edit cell text.
