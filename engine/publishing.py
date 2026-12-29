@@ -254,8 +254,6 @@ class PublishingService:
             by_id = {item.id: item for item in media}
             for media_id, day in zip(new_ids, days, strict=True):
                 local = datetime.combine(day, post_time, tzinfo=VN)
-                if local <= datetime.now(VN) + timedelta(minutes=10):
-                    raise ValueError("Thời điểm đầu tiên phải cách hiện tại ít nhất 10 phút.")
                 session.add(ScheduledPost(
                     media_id=media_id, account_id=account_id,
                     caption=((caption_by_media or {}).get(media_id) or caption).strip(),
@@ -273,7 +271,7 @@ class PublishingService:
             raise ValueError("Muse chưa trả về lịch nào.")
         if privacy not in {"everyone", "friends", "only_you"}:
             raise ValueError("Chọn một chế độ quyền riêng tư hợp lệ.")
-        now = datetime.now(timezone.utc) + timedelta(minutes=10)
+        now = datetime.now(timezone.utc)
         with self.db.session() as session:
             account = session.get(PublisherAccount, account_id)
             if account is None:

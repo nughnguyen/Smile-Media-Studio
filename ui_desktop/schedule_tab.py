@@ -9,7 +9,7 @@ from uuid import uuid4
 from PySide6.QtCore import Qt, QDate, QTime, QTimer, QProcess, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QFileDialog, QFrame, QHBoxLayout,
+    QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QDateTimeEdit, QFileDialog, QFrame, QHBoxLayout,
     QGridLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QSizePolicy, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTimeEdit,
     QDialog, QInputDialog, QListWidget, QListWidgetItem, QSpinBox, QTextBrowser,
@@ -433,6 +433,20 @@ class ScheduleTab(QWidget):
         self.post_time = QTimeEdit(QTime(18, 30))
         self.post_time.setDisplayFormat("HH:mm")
         self.post_time.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        for _w, _sections in (
+            (self.start_date, (QDateTimeEdit.Section.DaySection, QDateTimeEdit.Section.MonthSection, QDateTimeEdit.Section.YearSection)),
+            (self.end_date, (QDateTimeEdit.Section.DaySection, QDateTimeEdit.Section.MonthSection, QDateTimeEdit.Section.YearSection)),
+            (self.post_time, (QDateTimeEdit.Section.HourSection, QDateTimeEdit.Section.MinuteSection)),
+        ):
+            _w.setToolTip("Bấm để chọn trên lịch, double-click vào ngày/tháng/năm (giờ/phút) để gõ số trực tiếp")
+            _orig = _w.mouseDoubleClickEvent
+            def _dbl(event, w=_w, sections=_sections, orig=_orig):
+                frac = event.position().x() / max(1, w.width())
+                idx = min(len(sections) - 1, int(frac * len(sections)))
+                w.setFocus()
+                w.setSelectedSection(sections[idx])
+                event.accept()
+            _w.mouseDoubleClickEvent = _dbl
         for label, widget in (("Từ ngày", self.start_date), ("Đến ngày", self.end_date), ("Giờ Việt Nam", self.post_time)):
             dates.addLayout(self._field(label, widget), 1)
         fields_row = QHBoxLayout()
