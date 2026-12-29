@@ -100,6 +100,10 @@ class ScheduledPost(SQLModel, table=True):
     account_id: int = Field(foreign_key="publisheraccount.id", index=True)
     caption: str = Field(default="")
     privacy: str = Field(default="only_you")  # everyone | friends | only_you (TikTok)
+    # at_time = open Chrome at post time; pre = upload N minutes early then
+    # click Post at post time; auto = estimate lead from file size/speed.
+    pre_upload_mode: str = Field(default="auto")
+    pre_upload_minutes: int = Field(default=10)
     scheduled_at: datetime = Field(index=True)
     status: str = Field(default="planned", index=True)  # planned | uploading | scheduled | published | failed
     remote_id: Optional[str] = None
@@ -206,6 +210,8 @@ _MIGRATION_COLUMNS: dict[str, list[tuple[str, str]]] = {
     ],
     "scheduledpost": [
         ("privacy", "TEXT NOT NULL DEFAULT 'only_you'"),
+        ("pre_upload_mode", "TEXT NOT NULL DEFAULT 'auto'"),
+        ("pre_upload_minutes", "INTEGER NOT NULL DEFAULT 10"),
     ],
 }
 

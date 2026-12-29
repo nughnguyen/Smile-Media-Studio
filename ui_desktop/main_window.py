@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMessageBox,
-    QPushButton,
+    QMenu, QPushButton, QSystemTrayIcon,
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
@@ -404,6 +404,7 @@ class MainWindow(QMainWindow):
         # Auto-check for updates on every launch; silent unless a new version exists.
         QTimer.singleShot(3000, lambda: self._check_for_update(allow_configure=False, silent=True))
         self.show_status("Smile Media Studio đã sẵn sàng hoạt động.")
+        self._setup_tray()
 
         # Periodic Refresh Timer
         self._timer = QTimer(self)
@@ -954,7 +955,40 @@ class MainWindow(QMainWindow):
             finally:
                 self._enforcing_16_9 = False
 
+    def _setup_tray(self) -> None:
+        self._really_quit = False
+        self._tray = None
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        tray = QSystemTrayIcon(self.windowIcon(), self)
+        tray.setToolTip("Smile Media Studio — đang chạy nền, canh giờ đăng")
+        menu = QMenu(self)
+        open_action = menu.addAction("Mở Smile Media Studio")
+        open_action.triggered.connect(lambda: (self.showNormal(), self.raise_(), self.activateWindow()))
+        quit_action = menu.addAction("Thoát hẳn")
+        quit_action.triggered.connect(self._quit_from_tray)
+        tray.setContextMenu(menu)
+        tray.activated.connect(
+            lambda reason: (self.showNormal(), self.raise_(), self.activateWindow())
+            if reason == QSystemTrayIcon.ActivationReason.DoubleClick else None)
+        tray.show()
+        self._tray = tray
+
+    def _quit_from_tray(self) -> None:
+        self._really_quit = True
+        self.close()
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        # Closing the window keeps the app running in the tray so scheduled
+        # posts still open Chrome and publish on time.
+        if getattr(self, "_tray", None) is not None and not getattr(self, "_really_quit", False):
+            event.ignore()
+            self.hide()
+            self._tray.showMessage(
+                "Smile Media Studio vẫn chạy nền",
+                "App sẽ tự mở Chrome đăng clip đúng giờ. Chuột phải biểu tượng khay hệ thống để thoát hẳn.",
+                QSystemTrayIcon.MessageIcon.Information, 4000)
+            return
         self._timer.stop()
         self._gate_timer.stop()
         try:

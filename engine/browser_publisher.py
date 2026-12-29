@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from pathlib import Path
 import unicodedata
 
@@ -105,7 +106,44 @@ async def _tiktok_post_button(page):
     return post.first if await post.count() else None
 
 
-async def _publish_tiktok(page, path: Path, caption: str, privacy: str) -> None:
+async def _wait_until(publish_at: datetime | None) -> None:
+    if publish_at is None:
+        return
+    while True:
+        remaining = (publish_at - datetime.now(timezone.utc)).total_seconds()
+        if remaining <= 0:
+            return
+        await asyncio.sleep(min(remaining, 20))
+
+
+async def _tiktok_native_schedule(page, publish_at: datetime) -> bool:
+    """Use TikTok Studio's own Schedule option when available."""
+    try:
+        toggle = page.get_by_text("Schedule", exact=True)
+        if await toggle.count() == 0:
+            toggle = page.get_by_text("Lên lịch", exact=True)
+        if await toggle.count() == 0:
+            return False
+        await toggle.first.click(timeout=5000)
+        await asyncio.sleep(1)
+        local = publish_at.astimezone()
+        inputs = page.locator("input[type='text']:visible, input:not([type='file']):visible")
+        filled = 0
+        for i in range(await inputs.count()):
+            value = await inputs.nth(i).input_value()
+            if ":" in value and len(value) <= 8:
+                await inputs.nth(i).fill(local.strftime("%H:%M"))
+                filled += 1
+            elif "/" in value or "-" in value:
+                await inputs.nth(i).fill(local.strftime("%Y-%m-%d"))
+                filled += 1
+        return filled > 0
+    except Exception:
+        return False
+
+
+async def _publish_tiktok(page, path: Path, caption: str, privacy: str,
+                          publish_at: datetime | None = None) -> str:
     body = await page.locator("body").inner_text(timeout=10000)
     if "wasn't saved" in body.lower() and "continue editing" in body.lower():
         if path.name.lower() not in body.lower():
@@ -208,6 +246,12 @@ async def _publish_tiktok(page, path: Path, caption: str, privacy: str) -> None:
     if current_visibility != target_visibility:
         raise RuntimeError(f"Không xác minh được quyền {target_visibility} trên TikTok. Bài chưa được đăng.")
 
+    scheduled_native = False
+    if publish_at is not None and (publish_at - datetime.now(timezone.utc)).total_seconds() > 600:
+        scheduled_native = await _tiktok_native_schedule(page, publish_at)
+    if not scheduled_native:
+        # Uploaded and filled early: hold the tab, click Post at post time.
+        await _wait_until(publish_at)
     post = await _tiktok_post_button(page)
     if post is None or not await post.is_enabled():
         raise RuntimeError("Nút Post của TikTok chưa bật. Bài chưa được đăng.")
@@ -219,11 +263,11 @@ async def _publish_tiktok(page, path: Path, caption: str, privacy: str) -> None:
             "your video is being uploaded", "video is being processed", "post uploaded",
             "video posted", "đang tải video", "đã đăng", "đang xử lý video",
         )):
-            return
+            return "browser:tiktok:scheduled" if scheduled_native else "browser:tiktok:posted"
         if "something went wrong" in body:
             raise RuntimeError("TikTok báo lỗi sau khi bấm Post. Không tự thử lại để tránh đăng trùng.")
         if "/tiktokstudio/upload" not in page.url:
-            return
+            return "browser:tiktok:scheduled" if scheduled_native else "browser:tiktok:posted"
         await asyncio.sleep(1)
     screenshot = Path("storage") / "browser_publish_tiktok_post_unconfirmed.png"
     try:
@@ -241,6 +285,7 @@ async def publish_via_browser(
     file_path: str | Path,
     caption: str,
     privacy: str = "only_you",
+    publish_at: datetime | None = None,
 ) -> str:
     if platform not in UPLOAD_URLS:
         raise ValueError("Nền tảng chưa hỗ trợ đăng bằng trình duyệt.")
@@ -269,8 +314,7 @@ async def publish_via_browser(
                 raise RuntimeError("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại tài khoản này trong app.")
 
             if platform == "tiktok":
-                await _publish_tiktok(page, path, caption, privacy)
-                return "browser:tiktok:posted"
+                return await _publish_tiktok(page, path, caption, privacy, publish_at)
 
             if platform == "instagram":
                 await _click_first(page, [
@@ -303,6 +347,7 @@ async def publish_via_browser(
                     "textarea[aria-label*='caption' i]",
                 ], caption)
                 await _wait_upload_ready(page, platform)
+                await _wait_until(publish_at)
                 posted = await _click_first(page, [
                     "div[role='button']:has-text('Share')",
                     "div[role='button']:has-text('Chia sẻ')",
@@ -314,6 +359,7 @@ async def publish_via_browser(
                     "div[contenteditable='true']",
                 ], caption)
                 await _wait_upload_ready(page, platform)
+                await _wait_until(publish_at)
                 posted = await _click_first(page, [
                     "button[data-e2e='post_video_button']",
                     "button:has-text('Post')",
@@ -333,6 +379,7 @@ async def publish_via_browser(
                     "div[contenteditable='true'][role='textbox']",
                 ], caption)
                 await _wait_upload_ready(page, platform)
+                await _wait_until(publish_at)
                 posted = await _click_first(page, [
                     "button[data-testid='tweetButton']",
                     "button[data-testid='tweetButtonInline']",
@@ -344,6 +391,7 @@ async def publish_via_browser(
                     "div[contenteditable='true'][role='textbox']",
                 ], caption)
                 await _wait_upload_ready(page, platform)
+                await _wait_until(publish_at)
                 posted = await _click_first(page, [
                     "div[aria-label='Post'][role='button']",
                     "div[aria-label='Đăng'][role='button']",

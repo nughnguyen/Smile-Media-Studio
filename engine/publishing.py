@@ -231,6 +231,7 @@ class PublishingService:
     def schedule(
         self, media_ids: list[int], account_id: int, start: date, end: date,
         post_time: time, caption: str, privacy: str = "only_you",
+        pre_upload_mode: str = "auto", pre_upload_minutes: int = 10,
     ) -> tuple[int, int]:
         ids = list(dict.fromkeys(media_ids))
         if not ids:
@@ -257,6 +258,7 @@ class PublishingService:
                 session.add(ScheduledPost(
                     media_id=media_id, account_id=account_id, caption=caption.strip(),
                     privacy=privacy, scheduled_at=local.astimezone(timezone.utc),
+                    pre_upload_mode=pre_upload_mode, pre_upload_minutes=pre_upload_minutes,
                 ))
             session.commit()
             return len(new_ids), len(ids) - len(new_ids)
@@ -319,10 +321,43 @@ class PublishingService:
             post = session.get(ScheduledPost, post_id)
             if post is None:
                 return
-            if post.status not in {"planned", "failed"} or post.remote_id:
-                raise ValueError("Lịch đã gửi hoặc có video trên Meta nên không thể xóa tại đây.")
+            if post.status == "uploading":
+                raise ValueError("Bài đang tải lên, chờ xong rồi xóa.")
             session.delete(post)
             session.commit()
+
+    def delete_media(self, media_id: int) -> None:
+        """Remove an imported video and all its schedules (file on disk kept)."""
+        with self.db.session() as session:
+            asset = session.get(MediaAsset, media_id)
+            if asset is None:
+                return
+            for post in session.exec(
+                select(ScheduledPost).where(ScheduledPost.media_id == media_id)
+            ).all():
+                if post.status == "uploading":
+                    raise ValueError("Video đang được tải lên để đăng, chờ xong rồi xóa.")
+                session.delete(post)
+            session.delete(asset)
+            session.commit()
+
+    @staticmethod
+    def estimate_lead_seconds(file_size: int) -> float:
+        """Estimate upload lead time from file size at a conservative
+        4 Mbps uplink plus 90s for page load/processing/caption."""
+        return file_size * 8 / 4_000_000 + 90
+
+    def _post_start_at(self, post: ScheduledPost, asset: MediaAsset | None) -> datetime:
+        scheduled = post.scheduled_at
+        if scheduled.tzinfo is None:
+            scheduled = scheduled.replace(tzinfo=timezone.utc)
+        mode = getattr(post, "pre_upload_mode", "auto") or "auto"
+        if mode == "at_time":
+            return scheduled
+        if mode == "pre":
+            return scheduled - timedelta(minutes=max(1, int(post.pre_upload_minutes or 10)))
+        lead = self.estimate_lead_seconds(asset.file_size if asset else 0)
+        return scheduled - timedelta(seconds=lead)
 
     def disconnect_page(self, account_id: int) -> None:
         self.delete_account(account_id)
@@ -397,15 +432,15 @@ class PublishingService:
         now = datetime.now(timezone.utc)
         with self.db.session() as session:
             posts = session.exec(
-                select(ScheduledPost).where(
-                    ScheduledPost.status == "planned",
-                    ScheduledPost.scheduled_at <= now,
-                )
+                select(ScheduledPost).where(ScheduledPost.status == "planned")
             ).all()
             result = []
             for post in posts:
                 account = session.get(PublisherAccount, post.account_id)
-                if account is not None and account.platform != "facebook_page" and post.id is not None:
+                if account is None or account.platform == "facebook_page" or post.id is None:
+                    continue
+                asset = session.get(MediaAsset, post.media_id)
+                if self._post_start_at(post, asset) <= now:
                     result.append(post.id)
             return result
 
@@ -430,8 +465,11 @@ class PublishingService:
             platform, profile_dir, caption, privacy, path = (
                 account.platform, account.profile_dir, post.caption, post.privacy, Path(asset.file_path),
             )
+            publish_at = post.scheduled_at
+            if publish_at.tzinfo is None:
+                publish_at = publish_at.replace(tzinfo=timezone.utc)
         try:
-            remote_id = await publish_via_browser(platform, profile_dir, chrome_executable, path, caption, privacy)
+            remote_id = await publish_via_browser(platform, profile_dir, chrome_executable, path, caption, privacy, publish_at=publish_at)
             with self.db.session() as session:
                 post = session.get(ScheduledPost, post_id)
                 if post:

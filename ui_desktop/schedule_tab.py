@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QFileDialog, QFrame, QHBoxLayout,
     QGridLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QSizePolicy, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTimeEdit,
-    QDialog, QInputDialog, QTextBrowser,
+    QDialog, QInputDialog, QListWidget, QListWidgetItem, QSpinBox, QTextBrowser,
     QVBoxLayout, QWidget,
 )
 
@@ -380,19 +380,20 @@ class ScheduleTab(QWidget):
         self.media_empty.setMinimumHeight(96)
         self.media_stack.addWidget(self.media_empty)
 
-        self.media_table = QTableWidget(0, 7)
+        self.media_table = QTableWidget(0, 8)
         self.media_table.setHorizontalHeaderLabels(
-            ["Chọn", "STT", "Tên file", "Loại", "Kích thước", "Thời lượng", "Đã thêm"])
+            ["Chọn", "STT", "Tên file", "Loại", "Kích thước", "Thời lượng", "Đã thêm", "Thao tác"])
         self.media_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.media_table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         _mh = self.media_table.horizontalHeader()
         for _col, _mode in ((0, _mh.ResizeMode.Fixed), (1, _mh.ResizeMode.Fixed),
                             (2, _mh.ResizeMode.Stretch), (3, _mh.ResizeMode.ResizeToContents),
                             (4, _mh.ResizeMode.ResizeToContents), (5, _mh.ResizeMode.ResizeToContents),
-                            (6, _mh.ResizeMode.ResizeToContents)):
+                            (6, _mh.ResizeMode.ResizeToContents), (7, _mh.ResizeMode.Fixed)):
             _mh.setSectionResizeMode(_col, _mode)
         self.media_table.setColumnWidth(0, 44)
         self.media_table.setColumnWidth(1, 40)
+        self.media_table.setColumnWidth(7, 76)
         self.media_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.media_table.setMinimumHeight(150)
         self.media_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -403,19 +404,15 @@ class ScheduleTab(QWidget):
     def _build_planning_step(self) -> None:
         card, layout = self._card("Chia lịch", "Bước 3", "StepPlan")
         self.planning_card = card
-        self.account_combo = QComboBox()
-        self.account_combo.setObjectName("FanpageCombo")
-        self.account_combo.setPlaceholderText("Chọn tài khoản")
-        self.account_combo.setMinimumWidth(0)
-        self.account_combo.currentIndexChanged.connect(self._update_privacy_availability)
+        self.account_combo = QComboBox()  # kept for profile/open helpers
+        self.account_combo.hide()
+        self.accounts_list = QListWidget()
+        self.accounts_list.setMaximumHeight(96)
+        self.accounts_list.setToolTip("Tick nhiều tài khoản để cùng một clip đăng ở nhiều nơi")
+        self.accounts_list.itemChanged.connect(self._update_privacy_availability)
         account_row = QHBoxLayout()
         account_row.setSpacing(8)
-        account_row.addLayout(self._field("Tài khoản đăng", self.account_combo), 1)
-        self.disconnect_button = QPushButton("Xóa tài khoản")
-        self.disconnect_button.setObjectName("BtnDanger")
-        self.disconnect_button.setToolTip("Xóa tài khoản đang chọn ở Bước 3, kèm lịch của tài khoản đó")
-        self.disconnect_button.setMinimumHeight(34)
-        self.disconnect_button.clicked.connect(self._disconnect_page)
+        account_row.addLayout(self._field("Tài khoản đăng (tick nhiều)", self.accounts_list), 1)
         dates = QHBoxLayout()
         dates.setSpacing(9)
         self.start_date = QDateEdit(QDate.currentDate().addDays(1))
@@ -467,16 +464,36 @@ class ScheduleTab(QWidget):
         self.plan_button.setObjectName("Primary")
         self.plan_button.setMinimumHeight(42)
         self.plan_button.clicked.connect(self._make_schedule)
+        self.pre_upload_combo = QComboBox()
+        self.pre_upload_combo.addItem("Tự tính theo tốc độ mạng", "auto")
+        self.pre_upload_combo.addItem("Tải lên trước (phút)", "pre")
+        self.pre_upload_combo.addItem("Tới giờ mới mở Chrome đăng", "at_time")
+        self.pre_upload_combo.setToolTip(
+            "Tự tính: ước lượng thời gian tải theo dung lượng clip rồi mở Chrome sớm để đúng giờ bấm Đăng. "
+            "TikTok dùng nút lên lịch sẵn trên web khi còn đủ thời gian.")
+        self.pre_upload_minutes = QSpinBox()
+        self.pre_upload_minutes.setRange(1, 120)
+        self.pre_upload_minutes.setValue(10)
+        self.pre_upload_minutes.setSuffix(" phút")
+        caption_row.addLayout(self._field("Chuẩn bị đăng", self.pre_upload_combo))
+        caption_row.addLayout(self._field("Trước", self.pre_upload_minutes))
         caption_row.addLayout(self._field("Quyền riêng tư (TikTok)", self.privacy_combo))
         caption_row.addWidget(self.muse_caption_button, 0, Qt.AlignmentFlag.AlignBottom)
         caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(caption_row)
         layout.addStretch(1)
 
+    def _checked_account_ids(self) -> list[int]:
+        return [
+            int(self.accounts_list.item(row).data(Qt.ItemDataRole.UserRole))
+            for row in range(self.accounts_list.count())
+            if self.accounts_list.item(row).checkState() == Qt.CheckState.Checked
+        ]
+
     def _update_privacy_availability(self, *_args) -> None:
-        account_id = self.account_combo.currentData()
-        account = next((item for item in self.accounts if item.id == account_id), None)
-        self.privacy_combo.setEnabled(bool(account and account.platform == "tiktok"))
+        ids = set(self._checked_account_ids())
+        self.privacy_combo.setEnabled(any(
+            item.platform == "tiktok" for item in self.accounts if item.id in ids))
 
     def _build_schedule_panel(self) -> None:
         self.schedule_panel = QFrame()
@@ -492,10 +509,6 @@ class ScheduleTab(QWidget):
         title.setObjectName("SectionTitle")
         title_row.addWidget(title)
         title_row.addStretch(1)
-        self.open_profile_button = QPushButton("Mở hồ sơ Chrome")
-        self.open_profile_button.clicked.connect(self._open_selected_profile)
-        title_row.addWidget(self.open_profile_button)
-        title_row.addWidget(self.disconnect_button)
         layout.addLayout(title_row)
 
         actions = QVBoxLayout()
@@ -595,6 +608,14 @@ class ScheduleTab(QWidget):
             self.media_table.setItem(row, 4, QTableWidgetItem(size_text))
             self.media_table.setItem(row, 5, QTableWidgetItem(self._video_duration(asset.file_path)))
             self.media_table.setItem(row, 6, QTableWidgetItem(asset.added_at.astimezone().strftime("%d/%m/%Y %H:%M")))
+            del_btn = QPushButton("Xóa")
+            del_btn.setObjectName("BtnDanger")
+            del_btn.setFixedHeight(32)
+            del_btn.setStyleSheet("padding: 2px 6px;")
+            del_btn.setToolTip("Xóa video khỏi app và các lịch của video này (file gốc giữ nguyên)")
+            del_btn.clicked.connect(lambda _c=False, mid=asset.id, name=asset.file_name: self._delete_media(mid, name))
+            self.media_table.setCellWidget(row, 7, del_btn)
+            self.media_table.setRowHeight(row, 44)
         self.media_stack.setCurrentIndex(1 if self.media else 0)
 
         platform_names = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân",
@@ -608,6 +629,17 @@ class ScheduleTab(QWidget):
         index = self.account_combo.findData(selected_id)
         if index >= 0:
             self.account_combo.setCurrentIndex(index)
+        checked_before = set(self._checked_account_ids()) if hasattr(self, "accounts_list") else set()
+        self.accounts_list.blockSignals(True)
+        self.accounts_list.clear()
+        for account in self.accounts:
+            platform = platform_names.get(account.platform, account.platform)
+            item = QListWidgetItem(f"{account.display_name} — {platform}")
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if account.id in checked_before else Qt.CheckState.Unchecked)
+            item.setData(Qt.ItemDataRole.UserRole, account.id)
+            self.accounts_list.addItem(item)
+        self.accounts_list.blockSignals(False)
         self._update_privacy_availability()
 
         self.accounts_table.setRowCount(len(self.accounts))
@@ -853,32 +885,55 @@ class ScheduleTab(QWidget):
                 ids.append(int(cell.data(Qt.ItemDataRole.UserRole)))
         return ids
 
+    def _delete_media(self, media_id: int, name: str) -> None:
+        answer = QMessageBox.question(
+            self, "Xóa video",
+            f"Xóa {name} khỏi app? Các lịch của video này cũng bị xóa, file gốc trên máy giữ nguyên.")
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.service.delete_media(int(media_id))
+            self.refresh_data()
+            self.notify(f"Đã xóa video {name}.")
+        except Exception as exc:
+            QMessageBox.warning(self, "Không xóa được video", str(exc))
+
     def _make_schedule(self) -> None:
-        account_id = self.account_combo.currentData()
+        account_ids = self._checked_account_ids()
+        account_id = account_ids[0] if account_ids else None
         selected = [
             self.media_table.item(row, 0)
             for row in range(self.media_table.rowCount())
             if self.media_table.item(row, 0).checkState() == Qt.CheckState.Checked
         ]
         media_ids = [int(item.data(Qt.ItemDataRole.UserRole)) for item in selected]
-        if account_id is None:
-            QMessageBox.warning(self, "Chưa kết nối Fanpage", "Kết nối Fanpage trước khi xếp lịch.")
+        if not account_ids:
+            QMessageBox.warning(self, "Chưa chọn tài khoản", "Tick ít nhất một tài khoản đăng ở Bước 3.")
             return
         start = self.start_date.date().toPython()
         end = self.end_date.date().toPython()
         qtime = self.post_time.time()
         try:
-            created, skipped = self.service.schedule(
-                media_ids, int(account_id), start, end, time(qtime.hour(), qtime.minute()),
-                self.caption.toPlainText(), privacy=str(self.privacy_combo.currentData() or "only_you"),
-            )
+            created = skipped = 0
+            for aid in account_ids:
+                c, s = self.service.schedule(
+                    media_ids, int(aid), start, end, time(qtime.hour(), qtime.minute()),
+                    self.caption.toPlainText(), privacy=str(self.privacy_combo.currentData() or "only_you"),
+                    pre_upload_mode=str(self.pre_upload_combo.currentData() or "auto"),
+                    pre_upload_minutes=int(self.pre_upload_minutes.value()),
+                )
+                created += c
+                skipped += s
             self.refresh_data()
-            QMessageBox.information(self, "Đã xếp lịch", f"Đã xếp {created} video; bỏ qua {skipped} video đã có lịch cho Page này.")
+            QMessageBox.information(
+                self, "Đã xếp lịch",
+                f"Đã xếp {created} lịch cho {len(account_ids)} tài khoản; bỏ qua {skipped} lịch đã tồn tại.")
         except Exception as exc:
             QMessageBox.warning(self, "Không tạo được lịch", str(exc))
 
     def _suggest_with_muse(self) -> None:
-        account_id = self.account_combo.currentData()
+        _ids = self._checked_account_ids()
+        account_id = _ids[0] if _ids else self.account_combo.currentData()
         selected_ids = [
             int(item.data(Qt.ItemDataRole.UserRole))
             for row in range(self.media_table.rowCount())
