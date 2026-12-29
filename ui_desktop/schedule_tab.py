@@ -570,6 +570,22 @@ class ScheduleTab(QWidget):
         self.schedule_stack.addWidget(self.schedule_table)
         layout.addWidget(self.schedule_stack, 1)
 
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        # Proportional columns so every table fits the window width exactly.
+        for table, ratios in (
+            (getattr(self, "accounts_table", None), (0.32, 0.22, 0.16, 0.30)),
+            (getattr(self, "media_table", None), (0.05, 0.05, 0.34, 0.07, 0.11, 0.11, 0.16, 0.11)),
+            (getattr(self, "schedule_table", None), (0.05, 0.16, 0.22, 0.18, 0.11, 0.18, 0.10)),
+        ):
+            if table is None:
+                continue
+            width = table.viewport().width()
+            if width <= 0:
+                continue
+            for col, ratio in enumerate(ratios):
+                table.setColumnWidth(col, max(36, int(width * ratio)))
+
     def _refresh_vpn_notice(self) -> None:
         result = self.ctx.vpn.last_exit_result
         safe = bool(result and result.ok and self.ctx.vpn._is_valid_exit(result) and not self.ctx.vpn.kill_switch_active)
