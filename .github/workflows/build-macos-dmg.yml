@@ -35,7 +35,6 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           NO_PROXY: "127.0.0.1,localhost"
-          no_proxy: "127.0.0.1,localhost"
         run: |
           pytest -q tests
 
@@ -86,7 +85,6 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           NO_PROXY: "127.0.0.1,localhost"
-          no_proxy: "127.0.0.1,localhost"
         run: |
           pytest -q tests
 
