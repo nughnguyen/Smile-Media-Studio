@@ -131,7 +131,7 @@ _SVG_PATHS: dict[str, str] = {
 _PIXMAP_CACHE: dict[tuple[str, str, int], QPixmap] = {}
 
 
-def svg_pixmap(name: str, color: str = "#F8FAFC", size: int = 18) -> QPixmap:
+def svg_pixmap(name: str, color: str = "#4B5565", size: int = 18) -> QPixmap:
     key = (name, color, size)
     cached = _PIXMAP_CACHE.get(key)
     if cached is not None:
@@ -158,7 +158,7 @@ def svg_pixmap(name: str, color: str = "#F8FAFC", size: int = 18) -> QPixmap:
     return pix
 
 
-def svg_icon(name: str, color: str = "#F8FAFC", size: int = 18) -> QIcon:
+def svg_icon(name: str, color: str = "#4B5565", size: int = 18) -> QIcon:
     icon = QIcon()
     icon.addPixmap(svg_pixmap(name, color, size), QIcon.Mode.Normal)
     icon.addPixmap(svg_pixmap(name, "#64748B", size), QIcon.Mode.Disabled)

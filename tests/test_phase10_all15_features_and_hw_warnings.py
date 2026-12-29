@@ -281,7 +281,7 @@ def test_qt6_desktop_hardware_warning_banner_and_dialog_on_weak_pc(tmp_path: Pat
         app.processEvents()
 
         assert win.hw_warn_strip.isVisible() is True
-        assert "CẢNH BÁO PHẦN CỨNG" in win.hw_warn_lbl.text()
+        assert "Cảnh báo phần cứng" in win.hw_warn_lbl.text()
 
         dlg = HardwareReadinessDialog(ctx, ctx.hardware_report, win)
         dlg.show()

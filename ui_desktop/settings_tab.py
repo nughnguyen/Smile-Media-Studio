@@ -70,7 +70,7 @@ class SettingsTab(QWidget):
         ll.setContentsMargins(16, 15, 16, 15)
         ll.setSpacing(9)
 
-        lt = QLabel("Cấu Hình Hệ Thống, Trí Tuệ Nhân Tạo & Thương Hiệu")
+        lt = QLabel("Cấu hình hệ thống, AI & thương hiệu")
         lt.setObjectName("SectionTitle")
         ll.addWidget(lt)
 
@@ -81,7 +81,7 @@ class SettingsTab(QWidget):
             self.mock_chk.setVisible(False)
         self.noise_chk = ToggleSwitch("Lõi thuần giao thức Noise")
         self.noise_chk.setChecked(self.ctx.config.muse.prefer_pure_noise_protocol)
-        self.noise_chk.setToolTip("Chạy trực tiếp giao thức nhị phân Noise_XX_25519 (0MB Chrome, tốc độ cao chuẩn muse2api)")
+        self.noise_chk.setToolTip("Chạy trực tiếp giao thức nhị phân Noise_XX_25519 (0MB Chrome, tốc độ cao)")
         self.nvenc_chk = ToggleSwitch("Tăng tốc card rời")
         self.nvenc_chk.setChecked(self.ctx.config.video.prefer_nvenc)
         self.trim_chk = ToggleSwitch("Tự cắt đuôi nhòe")
@@ -153,7 +153,7 @@ class SettingsTab(QWidget):
         self.ls_key_edit = QLineEdit(self.ctx.config.ai.lipsync_api_key)
         self.ls_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.ls_key_edit.setPlaceholderText("Khóa API Nhép môi đám mây (cho máy không có RTX)")
-        btn_dl_vulkan = icon_btn("Tải Nhân Nâng Nét GPU", "download", variant="secondary", icon_color="#CBD5E1")
+        btn_dl_vulkan = icon_btn("Tải Nhân Nâng Nét GPU", "download", variant="secondary", icon_color="#4B5565")
         btn_dl_vulkan.clicked.connect(self._download_vulkan_pack)
         ls_row.addWidget(self.ls_key_edit, 1)
         ls_row.addWidget(btn_dl_vulkan)
@@ -161,14 +161,14 @@ class SettingsTab(QWidget):
         brand_row = QHBoxLayout()
         self.logo_edit = QLineEdit(self.ctx.config.video.watermark_logo_path)
         self.logo_edit.setPlaceholderText("Đường dẫn ảnh Logo PNG đóng góc video...")
-        btn_logo = icon_btn("Chọn Logo", "folder", variant="secondary", icon_color="#CBD5E1")
+        btn_logo = icon_btn("Chọn Logo", "folder", variant="secondary", icon_color="#4B5565")
         btn_logo.clicked.connect(self._pick_logo)
         brand_row.addWidget(self.logo_edit, 1)
         brand_row.addWidget(btn_logo)
 
         out_dir_row = QHBoxLayout()
         self.out_dir_edit = QLineEdit(str(self.ctx.config.outputs_dir))
-        btn_pick_out = icon_btn("Đổi Thư Mục", "folder", variant="teal", icon_color="#22D3EE")
+        btn_pick_out = icon_btn("Đổi Thư Mục", "folder", variant="teal", icon_color="#4B5565")
         btn_pick_out.clicked.connect(self._pick_output_dir)
         out_dir_row.addWidget(self.out_dir_edit, 1)
         out_dir_row.addWidget(btn_pick_out)
@@ -182,7 +182,7 @@ class SettingsTab(QWidget):
         self.tg_chat_edit = QLineEdit(self.ctx.config.telegram.chat_id)
         self.tg_chat_edit.setPlaceholderText("Mã Chat ID")
         self.tg_chat_edit.setFixedWidth(96)
-        tg_btn = icon_btn("Gửi Thử", "check", variant="teal", icon_color="#22D3EE")
+        tg_btn = icon_btn("Gửi Thử", "check", variant="teal", icon_color="#4B5565")
         tg_btn.clicked.connect(self._save_and_test_telegram)
         tg_row.addWidget(self.tg_en_chk)
         tg_row.addWidget(self.tg_tok_edit, 1)
@@ -198,7 +198,7 @@ class SettingsTab(QWidget):
         self.api_port_spin.setValue(int(self.ctx.config.muse.local_api_port or 8089))
         self.api_key_edit = QLineEdit(self.ctx.config.muse.local_api_key)
         self.api_key_edit.setPlaceholderText("Khóa Bearer API nội bộ")
-        btn_cp_api = icon_btn("Copy API", "external", variant="teal", icon_color="#22D3EE")
+        btn_cp_api = icon_btn("Copy API", "external", variant="teal", icon_color="#4B5565")
         btn_cp_api.clicked.connect(self._copy_local_api_info)
         api_row.addWidget(self.api_en_chk)
         api_row.addWidget(QLabel("Cổng:"))
@@ -208,7 +208,7 @@ class SettingsTab(QWidget):
 
         form.addRow("Trang chủ Muse:", self.base_url_edit)
         form.addRow("Hòm thư OTP:", self.mail_url_edit)
-        form.addRow("Cổng Muse2API:", api_row)
+        form.addRow("Cổng API nội bộ:", api_row)
         form.addRow("Điều phối:", sched_row)
         form.addRow("AI Kịch bản:", llm_row)
         form.addRow("Giọng đọc AI:", tts_row)
@@ -234,7 +234,7 @@ class SettingsTab(QWidget):
         rl.setContentsMargins(16, 15, 16, 15)
         rl.setSpacing(9)
 
-        rt = QLabel("Kiểm Soát VPN Bắt Buộc Ngoài Việt Nam & Cầu Dao Bảo Vệ")
+        rt = QLabel("VPN bắt buộc ngoài Việt Nam & cầu dao")
         rt.setObjectName("SectionTitle")
         rl.addWidget(rt)
 
@@ -253,11 +253,11 @@ class SettingsTab(QWidget):
         vform.addRow("Cổng nội bộ:", self.socks_spin)
         rl.addLayout(vform)
 
-        self.sg_only_chk = ToggleSwitch("Chỉ cho phép IP Singapore (Tắt = Cho phép mọi quốc gia ngoài Việt Nam)")
+        self.sg_only_chk = ToggleSwitch("Chỉ cho phép IP Singapore")
         self.sg_only_chk.setChecked(self.ctx.config.vpn.require_sg_exit)
-        self.bind_if_chk = ToggleSwitch("Gắn cứng kết nối riêng vào card mạng ảo HMA (nếu dùng HMA Split Tunnel)")
+        self.bind_if_chk = ToggleSwitch("Gắn kết nối vào card mạng ảo HMA")
         self.bind_if_chk.setChecked(self.ctx.config.vpn.bind_hma_interface)
-        self.rot_ip_chk = ToggleSwitch("Bắt buộc đổi sang IP mới khi chuyển tài khoản")
+        self.rot_ip_chk = ToggleSwitch("Đổi IP mới khi chuyển tài khoản")
         self.rot_ip_chk.setChecked(self.ctx.config.vpn.rotate_ip_on_account_switch)
         self.real_hma_chk = ToggleSwitch("Luôn kiểm tra IP VPN thật")
         self.real_hma_chk.setChecked(self.ctx.config.vpn.enforce_real_vpn_in_mock)
@@ -276,13 +276,13 @@ class SettingsTab(QWidget):
         rl.addWidget(self.hma_box)
 
         hma_btns = QHBoxLayout()
-        open_hma_btn = icon_btn("Mở VPN / HMA", "external", variant="secondary", icon_color="#CBD5E1")
+        open_hma_btn = icon_btn("Mở VPN / HMA", "external", variant="secondary", icon_color="#4B5565")
         open_hma_btn.clicked.connect(self._open_hma_app)
 
-        copy_exe_btn = icon_btn("Chép Đường Dẫn App", "key", variant="secondary", icon_color="#CBD5E1")
+        copy_exe_btn = icon_btn("Chép Đường Dẫn App", "key", variant="secondary", icon_color="#4B5565")
         copy_exe_btn.clicked.connect(self._copy_exe_path)
 
-        add_ovpn_btn = icon_btn("Nạp Tệp .ovpn SG", "folder", variant="secondary", icon_color="#CBD5E1")
+        add_ovpn_btn = icon_btn("Nạp Tệp .ovpn SG", "folder", variant="secondary", icon_color="#4B5565")
         add_ovpn_btn.clicked.connect(self._import_ovpn_files)
 
         hma_btns.addWidget(open_hma_btn)
@@ -304,7 +304,7 @@ class SettingsTab(QWidget):
         apply_vpn_btn = icon_btn("Áp Dụng && Xác Thực VPN", "shield", variant="primary")
         apply_vpn_btn.setMinimumHeight(36)
         apply_vpn_btn.clicked.connect(self._apply_vpn)
-        cmp_ip_btn = icon_btn("Đối Chiếu IP Máy && Phần Mềm", "globe", variant="teal", icon_color="#22D3EE")
+        cmp_ip_btn = icon_btn("Đối Chiếu IP Máy && Phần Mềm", "globe", variant="teal", icon_color="#4B5565")
         cmp_ip_btn.setMinimumHeight(36)
         cmp_ip_btn.clicked.connect(self._compare_ips)
         net_act_row.addWidget(apply_vpn_btn, 1)
@@ -323,9 +323,9 @@ class SettingsTab(QWidget):
         log_lay.setContentsMargins(16, 12, 16, 12)
         log_lay.setSpacing(8)
         lbar = QHBoxLayout()
-        ltitle = QLabel("Nhật Ký Hoạt Động Hệ Thống (Thời Gian Thực)")
+        ltitle = QLabel("Nhật ký hoạt động hệ thống")
         ltitle.setObjectName("SectionTitle")
-        clr_btn = icon_btn("Xóa Nhật Ký", "trash", variant="secondary", icon_color="#CBD5E1")
+        clr_btn = icon_btn("Xóa Nhật Ký", "trash", variant="secondary", icon_color="#4B5565")
         clr_btn.clicked.connect(lambda: (self.ctx.log_buffer.clear(), self.refresh_logs()))
         lbar.addWidget(ltitle)
         lbar.addStretch()
@@ -446,10 +446,10 @@ class SettingsTab(QWidget):
         key = self.api_key_edit.text().strip()
         info = f"Base URL: http://127.0.0.1:{port}/v1 | API Key: {key}"
         QApplication.clipboard().setText(f"http://127.0.0.1:{port}/v1")
-        self.notify(f"Đã copy Base URL cổng Muse2API nội bộ: http://127.0.0.1:{port}/v1")
+        self.notify(f"Đã copy Base URL cổng API nội bộ Smile Media Studio: http://127.0.0.1:{port}/v1")
         QMessageBox.information(
             self,
-            "Cổng Muse2API Nội Bộ (Tương Thích OpenAI & MoonReel)",
+            "Cổng API Nội Bộ Smile Media Studio (Tương Thích OpenAI)",
             f"{info}\n\n"
             f"• Chat LLM: POST http://127.0.0.1:{port}/v1/chat/completions\n"
             f"• Tạo Ảnh Multi-Ref: POST http://127.0.0.1:{port}/v1/images/generations\n"

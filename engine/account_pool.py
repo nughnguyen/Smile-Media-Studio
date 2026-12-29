@@ -18,7 +18,7 @@ from muse.auth import MuseAuthManager
 from muse.client import MuseClient
 from muse.errors import MuseAuthError
 
-logger = logging.getLogger("muse_studio.pool")
+logger = logging.getLogger("smile_media_studio.pool")
 
 
 @dataclass

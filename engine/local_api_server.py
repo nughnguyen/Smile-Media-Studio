@@ -1,6 +1,6 @@
-"""Built-in Local OpenAI-Compatible & Muse2API Gateway Server (`http://127.0.0.1:8089/v1`).
+"""Built-in local OpenAI-compatible API gateway for Smile Media Studio (`http://127.0.0.1:8089/v1`).
 
-Combines the core API capabilities of `muse2api` and `Muse Router` directly inside `MuseStudio.exe`
+Runs directly inside `SmileMediaStudio.exe`
 using lightweight pure-stdlib `asyncio.start_server` HTTP/1.1 (zero FastAPI/uvicorn binary bloat):
   - `GET  /v1/models`                  -> Lists `muse-chat`, `muse-image`, `muse-video`
   - `GET  /v1/pool/status`             -> Live fleet telemetry, 24h video counts & SG VPN status
@@ -26,7 +26,7 @@ from muse.prompts_core import ReferenceAttachmentSpec, compile_muse_image_prompt
 if TYPE_CHECKING:
     from core.context import StudioContext
 
-logger = logging.getLogger("muse_studio.local_api")
+logger = logging.getLogger("smile_media_studio.local_api")
 
 
 class LocalMuseApiServer:
@@ -55,7 +55,7 @@ class LocalMuseApiServer:
             self._server = await asyncio.start_server(self._handle_conn, host=host, port=0)
         sockets = self._server.sockets or []
         self.bound_port = int(sockets[0].getsockname()[1]) if sockets else target_port
-        logger.info("Local Muse2API Gateway listening on http://%s:%d/v1", host, self.bound_port)
+        logger.info("Smile Media Studio local API gateway listening on http://%s:%d/v1", host, self.bound_port)
         return self.bound_port
 
     async def stop(self) -> None:
@@ -144,9 +144,9 @@ class LocalMuseApiServer:
             return 200, {
                 "object": "list",
                 "data": [
-                    {"id": "muse-chat", "object": "model", "created": now, "owned_by": "muse-studio"},
-                    {"id": "muse-image", "object": "model", "created": now, "owned_by": "muse-studio"},
-                    {"id": "muse-video", "object": "model", "created": now, "owned_by": "muse-studio"},
+                    {"id": "muse-chat", "object": "model", "created": now, "owned_by": "smile-media-studio"},
+                    {"id": "muse-image", "object": "model", "created": now, "owned_by": "smile-media-studio"},
+                    {"id": "muse-video", "object": "model", "created": now, "owned_by": "smile-media-studio"},
                 ],
             }
 

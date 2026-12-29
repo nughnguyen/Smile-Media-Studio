@@ -27,7 +27,7 @@ from muse.errors import (
     MuseTransientError,
 )
 
-logger = logging.getLogger("muse_studio.scheduler")
+logger = logging.getLogger("smile_media_studio.scheduler")
 
 
 class JobScheduler:

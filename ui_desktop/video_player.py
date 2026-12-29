@@ -55,7 +55,7 @@ def _fmt_mmss(ms: int) -> str:
 
 class DualEngineVideoCore(QWidget):
     """
-    In-app video player surface that plays MP4 clips directly inside Muse Studio:
+    In-app video player surface that plays MP4 clips directly inside Smile Media Studio:
       - Primary engine: Hardware-accelerated `QMediaPlayer` + `QAudioOutput` + `QVideoWidget`
         (full audio + smooth video).
       - Automatic fallback engine: `cv2.VideoCapture` + `QTimer` RGB frame renderer
@@ -343,7 +343,7 @@ class DualEngineVideoCore(QWidget):
 
 
 class CinemaPlayerDialog(QDialog):
-    """Full-size Obsidian Dark Cinema Player modal inside Muse Studio."""
+    """Full-size cinema player modal inside Smile Media Studio."""
 
     def __init__(self, video_path: str | Path, title: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)

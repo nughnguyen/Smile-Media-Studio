@@ -192,7 +192,7 @@ def create_inno_setup_installer(app_dir: Path, ico_file: Path, *, require_iscc: 
     out_dir = str(DIST_DIR.resolve())
     ico_str = str(ico_file.resolve())
 
-iss_content = f"""; Smile Media Studio — Windows x64 Installer
+    iss_content = f"""; Smile Media Studio — Windows x64 Installer
 [Setup]
 AppId={{{{8E5F4D2A-7C91-4B8E-A3D1-9F6B2C4E8A10}}
 AppName=Smile Media Studio

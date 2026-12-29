@@ -13,7 +13,7 @@ import httpx
 from core.config import StudioConfig
 from core.hardware_probe import evaluate_hardware_capabilities
 
-logger = logging.getLogger("muse_studio.lipsync")
+logger = logging.getLogger("smile_media_studio.lipsync")
 
 
 @dataclass

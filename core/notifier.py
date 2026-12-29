@@ -9,7 +9,7 @@ import httpx
 from core.config import StudioConfig
 from core.database import utc_now
 
-logger = logging.getLogger("muse_studio.notifier")
+logger = logging.getLogger("smile_media_studio.notifier")
 
 
 class TelegramNotifier:
@@ -80,7 +80,7 @@ class TelegramNotifier:
     ) -> bool:
         extra = f"\nMerged File: <code>{merged_path}</code>" if merged_path else ""
         msg = (
-            f"✅ <b>[Muse Studio] Batch Completed</b>\n"
+            f"✅ <b>[Smile Media Studio] Batch Completed</b>\n"
             f"Project: <b>{project_name}</b>\n"
             f"Completed Scenes: <b>{total_scenes}</b>{extra}"
         )
@@ -96,7 +96,7 @@ class TelegramNotifier:
         self._exhausted_alerted = True
         reset_str = next_reset_at.strftime("%Y-%m-%d %H:%M UTC") if next_reset_at else "Unknown"
         msg = (
-            f"🛑 <b>[Muse Studio] All Account Quotas Exhausted</b>\n"
+            f"🛑 <b>[Smile Media Studio] All Account Quotas Exhausted</b>\n"
             f"Pool Size: <b>{total_accounts}</b> accounts\n"
             f"Scheduler State: <code>paused_waiting_quota</code>\n"
             f"Earliest Reset: <b>{reset_str}</b>"
@@ -113,7 +113,7 @@ class TelegramNotifier:
             return False
         self._low_quota_alerted = True
         msg = (
-            f"⚠️ <b>[Muse Studio] Fleet Quota Below {self.config.scheduler.quota_low_threshold_pct:.0f}%</b>\n"
+            f"⚠️ <b>[Smile Media Studio] Fleet Quota Below {self.config.scheduler.quota_low_threshold_pct:.0f}%</b>\n"
             f"Remaining: <b>{remaining_credits} / {total_capacity}</b> credits ({pct:.1f}%)"
         )
         return await self.send_message(msg, event_type="low_quota")
@@ -123,7 +123,7 @@ class TelegramNotifier:
             return False
         self._relogin_alerted_emails.add(email)
         msg = (
-            f"🔐 <b>[Muse Studio] Account Needs Relogin</b>\n"
+            f"🔐 <b>[Smile Media Studio] Account Needs Relogin</b>\n"
             f"Account: <code>{email}</code>\n"
             f"Reason: {reason[:240]}"
         )
@@ -131,7 +131,7 @@ class TelegramNotifier:
 
     async def send_test_message(self) -> bool:
         return await self.send_message(
-            "🔔 <b>[Muse Studio]</b> Test alert connected successfully.",
+            "🔔 <b>[Smile Media Studio]</b> Test alert connected successfully.",
             event_type="test",
             force=True,
         )

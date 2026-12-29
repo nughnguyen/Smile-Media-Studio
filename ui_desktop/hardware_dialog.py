@@ -31,7 +31,7 @@ READINESS_BADGE = {
 
 class HardwareReadinessDialog(QDialog):
     """
-    Obsidian Dark Hardware Auditor & Upfront Missing-Feature Warning Dialog.
+    Hardware readiness auditor & Upfront Missing-Feature Warning Dialog.
     """
 
     def __init__(
@@ -59,7 +59,7 @@ class HardwareReadinessDialog(QDialog):
 
         top_row = QHBoxLayout()
         ic = QLabel()
-        ic.setPixmap(svg_pixmap("cpu", "#A5B4FC", 20))
+        ic.setPixmap(svg_pixmap("cpu", "#4F46E5", 20))
         title = QLabel("Cấu Hình Phần Cứng Thực Tế Trên Máy")
         title.setObjectName("SectionTitle")
         tier_color = {"FULL_STUDIO": "green", "MID_GPU": "blue", "BASIC_CPU": "amber"}.get(
@@ -72,13 +72,13 @@ class HardwareReadinessDialog(QDialog):
         hl.addLayout(top_row)
 
         specs_lbl = QLabel(
-            f"<span style='color:#94A3B8;'>Vi xử lý:</span> <b style='color:#F8FAFC;'>{self.report.cpu_threads} luồng</b> &nbsp;•&nbsp; "
-            f"<span style='color:#94A3B8;'>Bộ nhớ RAM:</span> <b style='color:#F8FAFC;'>{self.report.ram_total_gb:.1f} GB</b> &nbsp;•&nbsp; "
-            f"<span style='color:#94A3B8;'>Ổ cứng trống:</span> <b style='color:#F8FAFC;'>{self.report.disk_free_gb:.1f} GB</b><br>"
-            f"<span style='color:#94A3B8;'>Card đồ họa:</span> <b style='color:#38BDF8;'>{self.report.gpu_name}</b> "
+            f"<span style='color:#4B5565;'>Vi xử lý:</span> <b style='color:#16181D;'>{self.report.cpu_threads} luồng</b> &nbsp;•&nbsp; "
+            f"<span style='color:#4B5565;'>Bộ nhớ RAM:</span> <b style='color:#16181D;'>{self.report.ram_total_gb:.1f} GB</b> &nbsp;•&nbsp; "
+            f"<span style='color:#4B5565;'>Ổ cứng trống:</span> <b style='color:#16181D;'>{self.report.disk_free_gb:.1f} GB</b><br>"
+            f"<span style='color:#4B5565;'>Card đồ họa:</span> <b style='color:#1D4ED8;'>{self.report.gpu_name}</b> "
             f"({f'{self.report.vram_mb} MB bộ nhớ rời' if self.report.vram_mb else 'Đồ họa tích hợp'}) &nbsp;•&nbsp; "
-            f"<span style='color:#94A3B8;'>Mã hóa phần cứng:</span> <b style='color:#34D399;'>{'CÓ (NVIDIA)' if self.report.has_nvenc else 'KHÔNG (Dùng CPU)'}</b> &nbsp;•&nbsp; "
-            f"<span style='color:#94A3B8;'>Tăng tốc đồ họa Vulkan:</span> <b style='color:#34D399;'>{'CÓ' if self.report.has_vulkan else 'KHÔNG'}</b>"
+            f"<span style='color:#4B5565;'>Mã hóa phần cứng:</span> <b style='color:#15803D;'>{'CÓ (NVIDIA)' if self.report.has_nvenc else 'KHÔNG (Dùng CPU)'}</b> &nbsp;•&nbsp; "
+            f"<span style='color:#4B5565;'>Tăng tốc đồ họa Vulkan:</span> <b style='color:#15803D;'>{'CÓ' if self.report.has_vulkan else 'KHÔNG'}</b>"
         )
         specs_lbl.setTextFormat(Qt.TextFormat.RichText)
         specs_lbl.setWordWrap(True)
@@ -92,7 +92,7 @@ class HardwareReadinessDialog(QDialog):
             is_hard = bool(self.report.warnings) or any(f.status == "LIMITED" for f in fallback_items)
             bg = "rgba(244, 63, 94, 0.12)" if is_hard else "rgba(245, 158, 11, 0.11)"
             bd = "rgba(244, 63, 94, 0.45)" if is_hard else "rgba(245, 158, 11, 0.40)"
-            hdr_fg = "#FB7185" if is_hard else "#FBBF24"
+            hdr_fg = "#FB7185" if is_hard else "#92400E"
             body_fg = "#FECDD3" if is_hard else "#FDE68A"
 
             warn_frame.setStyleSheet(

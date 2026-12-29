@@ -59,31 +59,39 @@ class _SidebarStackAdapter(QStackedWidget):
 
 
 PAGE_META = [
-    ("users", "Quản Lý Tài Khoản", "Dàn tài khoản & Limit 5h", "Quản Lý Dàn Tài Khoản"),
-    ("layers", "Kho Nguyên Liệu", "@Nhân vật • #Sản phẩm", "Kho Nguyên Liệu Đồng Nhất"),
-    ("sparkles", "Xưởng Tạo Video", "Văn bản • Hình ảnh • AI", "Xưởng Tạo Video AI"),
-    ("film", "Phòng Dựng & Xuất", "Ghép phim, CapCut & 4K", "Phòng Dựng & Xuất Video"),
-    ("sliders", "Cài Đặt & Mạng VPN", "Bắt buộc VPN ngoài VN", "Cài Đặt & Kiểm Soát Mạng VPN"),
+    ("users", "Tài khoản", "Dàn tài khoản & Limit 5h", "Quản lý dàn tài khoản"),
+    ("layers", "Kho nguyên liệu", "@Nhân vật • #Sản phẩm", "Kho nguyên liệu"),
+    ("sparkles", "Tạo video AI", "Văn bản • Hình ảnh • AI", "Xưởng tạo video AI"),
+    ("film", "Dựng & xuất", "Ghép phim, CapCut & 4K", "Phòng dựng & xuất video"),
+    ("sliders", "Cài đặt & VPN", "Bắt buộc VPN ngoài VN", "Cài đặt & mạng VPN"),
+]
+
+PAGE_SUBTITLES = [
+    "Theo dõi hạn mức và trạng thái đăng nhập của từng tài khoản.",
+    "Nhân vật, sản phẩm và bối cảnh dùng chung cho mọi cảnh quay.",
+    "Nhập câu lệnh hoặc ảnh, xếp hàng đợi và để app tạo video song song.",
+    "Ghép cảnh, chèn phụ đề và xuất bản hoàn chỉnh.",
+    "Kết nối VPN ngoài Việt Nam và cấu hình hệ thống.",
 ]
 
 PROVIDER_SHORT_VI = {
-    "any_vpn": "MỌI VPN",
+    "any_vpn": "Mọi VPN",
     "hma_app": "HMA VPN",
-    "hma_ovpn": "OPENVPN",
-    "singbox": "VPS RIÊNG",
-    "proxy_only": "PROXY RIÊNG",
+    "hma_ovpn": "OpenVPN",
+    "singbox": "VPS riêng",
+    "proxy_only": "Proxy riêng",
 }
 
 SCHED_STATE_VI = {
-    "running": ("ĐANG CHẠY", "green"),
-    "paused": ("TẠM DỪNG", "amber"),
-    "paused_waiting_quota": ("CHỜ HỒI HẠN MỨC", "amber"),
-    "stopped": ("ĐANG DỪNG", "slate"),
+    "running": ("Hàng đợi: Đang chạy", "green"),
+    "paused": ("Hàng đợi: Tạm dừng", "amber"),
+    "paused_waiting_quota": ("Hàng đợi: Chờ hồi hạn mức", "amber"),
+    "stopped": ("Hàng đợi: Đang dừng", "slate"),
 }
 
 
 class MainWindow(QMainWindow):
-    """Obsidian Dark Cinema Commercial Desktop Window (PySide6 / Qt6) with Mandatory Non-VN VPN Lock Gate."""
+    """Smile Media Studio commercial desktop window (PySide6 / Qt6) with Mandatory Non-VN VPN Lock Gate."""
 
     kill_switch_changed_sig = Signal(bool, str)
 
@@ -133,7 +141,7 @@ class MainWindow(QMainWindow):
         # ==============================================================
         sidebar = QFrame()
         sidebar.setObjectName("SidebarRail")
-        sidebar.setFixedWidth(240)
+        sidebar.setFixedWidth(248)
         sb_lay = QVBoxLayout(sidebar)
         sb_lay.setContentsMargins(14, 16, 14, 14)
         sb_lay.setSpacing(8)
@@ -144,17 +152,14 @@ class MainWindow(QMainWindow):
         logo_box = QLabel()
         logo_box.setFixedSize(36, 36)
         logo_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_box.setObjectName("BrandLogo")
         logo_box.setPixmap(svg_pixmap("logo", ACCENT_TEXT, 20))
-        logo_box.setStyleSheet(
-            f"background:{ACCENT}; border-radius:9px;"
-        )
         brand_txt = QVBoxLayout()
-        brand_txt.setSpacing(0)
-        b_name = QLabel("SMILE MEDIA")
-        b_name.setStyleSheet(f"color:{TEXT}; font-size:14.5px; font-weight:800; letter-spacing:0.8px;")
-        b_ver = QLabel("BẢN THƯƠNG MẠI CAO CẤP")
-        b_ver.setStyleSheet(f"color:{ACCENT}; font-size:10px; font-weight:700; letter-spacing:0.4px;")
-        b_ver.setWordWrap(True)
+        brand_txt.setSpacing(1)
+        b_name = QLabel("Smile Media Studio")
+        b_name.setObjectName("BrandName")
+        b_ver = QLabel("Bản thương mại")
+        b_ver.setObjectName("BrandSub")
         brand_txt.addWidget(b_name)
         brand_txt.addWidget(b_ver)
         brand_row.addWidget(logo_box)
@@ -162,8 +167,8 @@ class MainWindow(QMainWindow):
         sb_lay.addLayout(brand_row)
         sb_lay.addSpacing(10)
 
-        nav_sect = QLabel("DANH MỤC CHỨC NĂNG")
-        nav_sect.setStyleSheet(f"color:{MUTED}; font-size:10.5px; font-weight:800; letter-spacing:0.8px; padding-left:4px;")
+        nav_sect = QLabel("CHỨC NĂNG")
+        nav_sect.setObjectName("NavSection")
         sb_lay.addWidget(nav_sect)
 
         self._nav_buttons: list[SidebarNavButton] = []
@@ -181,8 +186,8 @@ class MainWindow(QMainWindow):
             sb_lay.addWidget(nbtn)
 
         sb_lay.addSpacing(6)
-        self.sidebar_skills_btn = icon_btn("Kho Tuyệt Kỹ Video AI", "wand", variant="secondary")
-        self.sidebar_skills_btn.setMinimumHeight(36)
+        self.sidebar_skills_btn = icon_btn("Kho tuyệt kỹ video AI", "wand", variant="secondary")
+        self.sidebar_skills_btn.setMinimumHeight(40)
         self.sidebar_skills_btn.setToolTip(
             "Mở Kho Tuyệt Kỹ Video AI tổng hợp từ GitHub & diễn đàn (16+ Skill, 16 Đạo Diễn, Bác Sĩ Prompt, Mổ Xẻ Video Viral, FPV)"
         )
@@ -202,7 +207,7 @@ class MainWindow(QMainWindow):
         hw_ic = QLabel()
         hw_ic.setPixmap(svg_pixmap("cpu", ACCENT, 15))
         hw_title = QLabel("PHẦN CỨNG MÁY")
-        hw_title.setStyleSheet(f"color:{MUTED}; font-size:10.5px; font-weight:800; letter-spacing:0.5px;")
+        hw_title.setObjectName("HardwareTitle")
         hw_hdr.addWidget(hw_ic)
         hw_hdr.addWidget(hw_title)
         hw_hdr.addStretch()
@@ -210,7 +215,7 @@ class MainWindow(QMainWindow):
 
         self.sb_gpu_lbl = QLabel("Đang kiểm tra GPU...")
         self.sb_gpu_lbl.setWordWrap(True)
-        self.sb_gpu_lbl.setStyleSheet(f"color:{TEXT}; font-size:11.5px; font-weight:600;")
+        self.sb_gpu_lbl.setObjectName("HardwareValue")
         hw_lay.addWidget(self.sb_gpu_lbl)
 
         self.hw_btn = QPushButton("Xem chi tiết")
@@ -234,59 +239,64 @@ class MainWindow(QMainWindow):
         # Top Telemetry Header
         header = QFrame()
         header.setObjectName("TopHeader")
-        header.setMinimumHeight(58)
         header_layout = QVBoxLayout(header)
-        header_layout.setContentsMargins(14, 8, 14, 8)
-        header_layout.setSpacing(6)
-        title_row = QHBoxLayout()
-        title_row.setSpacing(6)
+        header_layout.setContentsMargins(18, 12, 18, 10)
+        header_layout.setSpacing(8)
 
+        title_row = QHBoxLayout()
+        title_row.setSpacing(10)
+        title_col = QVBoxLayout()
+        title_col.setSpacing(1)
         self.page_heading_lbl = QLabel(PAGE_META[0][3])
         self.page_heading_lbl.setObjectName("PageTitle")
-        title_row.addWidget(self.page_heading_lbl)
+        self.page_subtitle_lbl = QLabel(PAGE_SUBTITLES[0])
+        self.page_subtitle_lbl.setObjectName("PageSubtitle")
+        self.page_subtitle_lbl.setWordWrap(True)
+        title_col.addWidget(self.page_heading_lbl)
+        title_col.addWidget(self.page_subtitle_lbl)
+        title_row.addLayout(title_col, 1)
 
-        self.mock_badge = make_badge("THỬ NGHIỆM", "purple")
-        prov_vi = PROVIDER_SHORT_VI.get(self.ctx.vpn.provider, self.ctx.vpn.provider.upper())
-        self.net_badge = make_badge(f"MẠNG: {prov_vi}", "slate")
-        self.ip_badge = make_badge("IP: Đang kiểm tra...", "teal")
-        title_row.addWidget(self.ip_badge)
-        self.ks_badge = make_badge("CẦU DAO: AN TOÀN", "green")
-        self.quota_badge = make_badge("Điểm: 0/0", "indigo")
-        self.sched_badge = make_badge("ĐANG DỪNG", "slate")
-
-        check_ip_btn = icon_btn("Kiểm Tra VPN", "shield", variant="secondary", icon_color=TEXT)
+        check_ip_btn = icon_btn("Kiểm tra VPN", "shield", variant="secondary", icon_color=TEXT)
+        check_ip_btn.setMinimumHeight(40)
+        check_ip_btn.setToolTip("Xác thực lại kết nối VPN ngoài Việt Nam")
         check_ip_btn.clicked.connect(self._verify_ip_now)
 
-        self.sched_btn = icon_btn("Chạy Hàng Đợi", "play", variant="primary", icon_color="#FFFFFF")
+        self.sched_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#FFFFFF")
+        self.sched_btn.setMinimumHeight(40)
+        self.sched_btn.setToolTip("Chạy hoặc tạm dừng hàng đợi tạo video")
         self.sched_btn.clicked.connect(self._toggle_scheduler)
-
+        title_row.addWidget(check_ip_btn, 0, Qt.AlignmentFlag.AlignTop)
+        title_row.addWidget(self.sched_btn, 0, Qt.AlignmentFlag.AlignTop)
         header_layout.addLayout(title_row)
-        action_row = QHBoxLayout()
-        action_row.addStretch(1)
-        action_row.addWidget(check_ip_btn)
-        action_row.addWidget(self.sched_btn)
-        header_layout.addLayout(action_row)
-        badges = QGridLayout()
-        badges.setContentsMargins(0, 0, 0, 0)
-        badges.setHorizontalSpacing(6)
-        badges.setVerticalSpacing(5)
-        for column, badge in enumerate((self.mock_badge, self.net_badge, self.ks_badge)):
-            badges.addWidget(badge, 0, column)
-        for column, badge in enumerate((self.quota_badge, self.sched_badge)):
-            badges.addWidget(badge, 1, column)
-        header_layout.addLayout(badges)
+
+        self.mock_badge = make_badge("Thử nghiệm", "purple")
+        prov_vi = PROVIDER_SHORT_VI.get(self.ctx.vpn.provider, self.ctx.vpn.provider)
+        self.net_badge = make_badge(f"Mạng: {prov_vi}", "slate")
+        self.ip_badge = make_badge("VPN: Đang kiểm tra...", "teal")
+        self.ks_badge = make_badge("Cầu dao: An toàn", "green")
+        self.quota_badge = make_badge("Điểm: 0/0", "indigo")
+        self.sched_badge = make_badge("Hàng đợi: Đang dừng", "slate")
+        badge_row = QHBoxLayout()
+        badge_row.setSpacing(6)
+        for badge in (
+            self.mock_badge, self.net_badge, self.ip_badge,
+            self.ks_badge, self.quota_badge, self.sched_badge,
+        ):
+            badge_row.addWidget(badge)
+        badge_row.addStretch(1)
+        header_layout.addLayout(badge_row)
         right_lay.addWidget(header)
 
         # Persistent Upfront Warning Strip (Shown automatically on weak PCs)
         self.hw_warn_strip = QFrame()
         self.hw_warn_strip.setObjectName("HardwareNotice")
         wsl = QHBoxLayout(self.hw_warn_strip)
-        wsl.setContentsMargins(20, 7, 20, 7)
+        wsl.setContentsMargins(18, 8, 18, 8)
         warn_ic = QLabel()
         warn_ic.setPixmap(svg_pixmap("alert", ACCENT, 16))
         self.hw_warn_lbl = QLabel("")
-        self.hw_warn_lbl.setStyleSheet(f"color:{TEXT}; font-weight:600; font-size:12px;")
-        self.hw_warn_lbl.setWordWrap(False)
+        self.hw_warn_lbl.setObjectName("HardwareValue")
+        self.hw_warn_lbl.setWordWrap(True)
         btn_detail = icon_btn("Xem chi tiết", "cpu", variant="secondary", icon_color=TEXT)
         btn_detail.clicked.connect(self._open_hardware_dialog)
         wsl.addWidget(warn_ic)
@@ -336,11 +346,11 @@ class MainWindow(QMainWindow):
 
         page_pad = QWidget()
         pp_lay = QVBoxLayout(page_pad)
-        pp_lay.setContentsMargins(16, 12, 16, 10)
+        pp_lay.setContentsMargins(18, 6, 18, 14)
         pp_lay.addWidget(self.tabs, 1)
         ai_scroll = QScrollArea()
         ai_scroll.setWidgetResizable(True)
-        ai_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        ai_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         ai_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         ai_scroll.setWidget(page_pad)
         right_lay.addWidget(ai_scroll, 1)
@@ -710,6 +720,7 @@ class MainWindow(QMainWindow):
     def _on_tab_changed(self, index: int) -> None:
         if 0 <= index < len(PAGE_META):
             self.page_heading_lbl.setText(PAGE_META[index][3])
+            self.page_subtitle_lbl.setText(PAGE_SUBTITLES[index])
         if index == 0:
             self.accounts_tab.refresh_data(force=True)
         elif index == 1:
@@ -769,12 +780,12 @@ class MainWindow(QMainWindow):
 
     def refresh_header(self) -> None:
         if self.ctx.config.use_mock_muse:
-            style_badge(self.mock_badge, "THỬ NGHIỆM", "purple")
+            style_badge(self.mock_badge, "Thử nghiệm", "purple")
         else:
-            style_badge(self.mock_badge, "CHẠY THẬT", "green")
+            style_badge(self.mock_badge, "Chạy thật", "green")
 
-        prov_vi = PROVIDER_SHORT_VI.get(self.ctx.vpn.provider, self.ctx.vpn.provider.upper())
-        style_badge(self.net_badge, f"MẠNG: {prov_vi}", "slate")
+        prov_vi = PROVIDER_SHORT_VI.get(self.ctx.vpn.provider, self.ctx.vpn.provider)
+        style_badge(self.net_badge, f"Mạng: {prov_vi}", "slate")
 
         exit_res = self.ctx.vpn.last_exit_result
         if exit_res and exit_res.ok:
@@ -789,9 +800,9 @@ class MainWindow(QMainWindow):
             style_badge(self.ip_badge, "VPN: Chưa xác thực", "amber")
 
         if self.ctx.vpn.kill_switch_active:
-            style_badge(self.ks_badge, "CẦU DAO: ĐÃ KHÓA", "red")
+            style_badge(self.ks_badge, "Cầu dao: Đã khóa", "red")
         else:
-            style_badge(self.ks_badge, "CẦU DAO: AN TOÀN", "green")
+            style_badge(self.ks_badge, "Cầu dao: An toàn", "green")
 
         fleet = self.ctx.pool.get_fleet_summary()
         if self.ctx.config.use_mock_muse:
@@ -807,11 +818,11 @@ class MainWindow(QMainWindow):
         )
 
         st = self.ctx.scheduler.state
-        st_label, st_color = SCHED_STATE_VI.get(st, ("ĐANG DỪNG", "slate"))
+        st_label, st_color = SCHED_STATE_VI.get(st, ("Hàng đợi: Đang dừng", "slate"))
         style_badge(self.sched_badge, st_label, st_color)
 
         active = st in ("running", "paused_waiting_quota")
-        self.sched_btn.setText("Tạm Dừng Chạy" if active else "Chạy Hàng Đợi")
+        self.sched_btn.setText("Tạm dừng" if active else "Chạy hàng đợi")
         self.sched_btn.setIcon(svg_icon("pause" if active else "play", ACCENT_TEXT, 14))
         self.sched_btn.setObjectName("BtnWarning" if active else "Primary")
         self.sched_btn.style().unpolish(self.sched_btn)

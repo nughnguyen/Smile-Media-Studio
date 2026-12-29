@@ -17,7 +17,7 @@ from core.hardware_probe import (
     macos_videotoolbox_encoder_args,
 )
 
-logger = logging.getLogger("muse_studio.enhancer")
+logger = logging.getLogger("smile_media_studio.enhancer")
 
 REALESRGAN_WIN_URL = (
     "https://github.com/xinntao/Real-ESRGAN/releases/download/"

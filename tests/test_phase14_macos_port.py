@@ -60,7 +60,7 @@ def test_parse_macos_scutil_proxy_detects_clashx_v2rayu_and_ignores_self_bridge(
 
 
 def test_generate_macos_icns_produces_valid_apple_retina_icon_container(tmp_path: Path) -> None:
-    icns_path = generate_macos_icns(tmp_path / "MuseStudio.icns")
+    icns_path = generate_macos_icns(tmp_path / "SmileMediaStudio.icns")
     raw = icns_path.read_bytes()
     assert raw[:4] == b"icns"
     total_len = struct.unpack(">I", raw[4:8])[0]
@@ -119,19 +119,19 @@ def test_darwin_ip_bound_if_videotoolbox_finder_and_Frozen_app_support_dir(
     video_player.reveal_in_explorer(sample_mp4)
     assert popen_calls and popen_calls[0][:2] == ["open", "-R"]
 
-    # 4. Simulate frozen `MuseStudio.app` read-only bundle -> writable `~/Library/Application Support/MuseStudio`
+    # 4. Simulate frozen `SmileMediaStudio.app` read-only bundle -> writable `~/Library/Application Support/SmileMediaStudio`
     fake_home = tmp_path / "MacHome"
-    fake_bundle_macos = tmp_path / "MuseStudio.app" / "Contents" / "MacOS"
+    fake_bundle_macos = tmp_path / "SmileMediaStudio.app" / "Contents" / "MacOS"
     fake_bundle_macos.mkdir(parents=True)
     (fake_bundle_macos / "config.yaml").write_text("USE_MOCK_MUSE: false\n", encoding="utf-8")
 
     monkeypatch.setattr(cfg_mod.sys, "platform", "darwin")
     monkeypatch.setattr(cfg_mod.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(cfg_mod.sys, "executable", str(fake_bundle_macos / "MuseStudio"))
+    monkeypatch.setattr(cfg_mod.sys, "executable", str(fake_bundle_macos / "SmileMediaStudio"))
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
 
     data_root = cfg_mod.get_user_data_root()
-    assert data_root == fake_home / "Library" / "Application Support" / "MuseStudio"
+    assert data_root == fake_home / "Library" / "Application Support" / "SmileMediaStudio"
     assert (data_root / "config.yaml").is_file()
 
 
@@ -180,26 +180,26 @@ def test_windows_ico_generator_portable_zip_and_readonly_program_files_fallback(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    ico_path = generate_windows_ico(tmp_path / "MuseStudio.ico")
+    ico_path = generate_windows_ico(tmp_path / "SmileMediaStudio.ico")
     raw = ico_path.read_bytes()
     reserved, ico_type, count = struct.unpack("<HHH", raw[:6])
     assert (reserved, ico_type, count) == (0, 1, 6)
     assert b"\x89PNG\r\n\x1a\n" in raw
 
-    # Simulate read-only C:\Program Files\MuseStudio fallback to %LOCALAPPDATA%\MuseStudio
-    fake_pf = tmp_path / "ProgramFiles" / "MuseStudio"
+    # Simulate read-only C:\Program Files\SmileMediaStudio fallback to %LOCALAPPDATA%\SmileMediaStudio
+    fake_pf = tmp_path / "ProgramFiles" / "SmileMediaStudio"
     fake_pf.mkdir(parents=True)
     (fake_pf / "config.yaml").write_text("USE_MOCK_MUSE: false\n", encoding="utf-8")
     fake_localappdata = tmp_path / "LocalAppData"
 
     monkeypatch.setattr(cfg_mod.sys, "platform", "win32")
     monkeypatch.setattr(cfg_mod.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(cfg_mod.sys, "executable", str(fake_pf / "MuseStudio.exe"))
+    monkeypatch.setattr(cfg_mod.sys, "executable", str(fake_pf / "SmileMediaStudio.exe"))
     monkeypatch.setattr(cfg_mod, "_is_dir_writable", lambda _p: False)
     monkeypatch.setenv("LOCALAPPDATA", str(fake_localappdata))
 
     win_data = cfg_mod.get_user_data_root()
-    assert win_data == fake_localappdata / "MuseStudio"
+    assert win_data == fake_localappdata / "SmileMediaStudio"
     assert (win_data / "config.yaml").is_file()
 
 

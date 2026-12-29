@@ -12,7 +12,7 @@ from engine.camera_presets import CameraPresetConfig
 from engine.templates_library import COMMERCIAL_TEMPLATES, get_template_by_id
 from engine.video_skills_hub import DIRECTOR_LENS_OVERLAYS, VIRAL_HOOK_PATTERNS, VideoSkillsHub
 
-logger = logging.getLogger("muse_studio.director")
+logger = logging.getLogger("smile_media_studio.director")
 
 
 @dataclass

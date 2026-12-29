@@ -60,8 +60,7 @@ class ScheduleTab(QWidget):
         hero_layout.setContentsMargins(14, 9, 14, 9)
         hero_layout.setSpacing(2)
         title = QLabel("Lên lịch đăng")
-        title.setObjectName("PageTitle")
-        title.setStyleSheet("font-size: 18px; font-weight: 800;")
+        title.setObjectName("PageTitleSmall")
         subtitle = QLabel("Nhập video, chia ngày đăng và gửi lịch lên Fanpage.")
         subtitle.setObjectName("PageSubtitle")
         subtitle.setWordWrap(True)
@@ -79,10 +78,7 @@ class ScheduleTab(QWidget):
         self.vpn_notice = QLabel()
         self.vpn_notice.setObjectName("VpnNotice")
         self.vpn_notice.setWordWrap(True)
-        self.vpn_notice.setStyleSheet(
-            f"background:{ACCENT_YELLOW}; color:{TEXT}; border:3px solid {BORDER}; "
-            "border-radius:5px; padding:6px 10px; font-weight:600;"
-        )
+        # Styled via QLabel#VpnNotice in the shared theme.
         root.addWidget(self.vpn_notice)
         self._refresh_vpn_notice()
         self._vpn_timer = QTimer(self)
@@ -131,9 +127,9 @@ class ScheduleTab(QWidget):
         layout.setContentsMargins(10, 7, 10, 7)
         layout.setSpacing(1)
         caption = QLabel(title)
-        caption.setStyleSheet("font-size: 11px; font-weight: 700;")
+        caption.setObjectName("MetricTitle")
         result = QLabel(value)
-        result.setStyleSheet("font-size: 22px; font-weight: 900;")
+        result.setObjectName("MetricValue")
         layout.addWidget(caption)
         layout.addWidget(result, 1)
         result._summary_frame = card
@@ -149,13 +145,10 @@ class ScheduleTab(QWidget):
         heading_row = QHBoxLayout()
         heading = QLabel(title)
         heading.setObjectName("SectionTitle")
-        heading.setStyleSheet("font-size: 15px; font-weight: 750;")
-        if step and object_name not in {"StepConnect", "StepVideos", "StepPlan"}:
+        if step:
             badge = QLabel(step)
-            badge.setStyleSheet(
-                f"background:{ACCENT}; color:{TEXT}; border:2px solid {BORDER}; "
-                "border-radius:4px; padding:3px 8px; font-weight:800;"
-            )
+            badge.setObjectName("StepBadge")
+            badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             heading_row.addWidget(badge)
         heading_row.addWidget(heading, 1)
         layout.addLayout(heading_row)
@@ -173,7 +166,7 @@ class ScheduleTab(QWidget):
         return layout
 
     def _build_connection_step(self) -> None:
-        card, layout = self._card("Kết nối Fanpage", "01", "StepConnect")
+        card, layout = self._card("Kết nối Fanpage", "Bước 1", "StepConnect")
         self.connection_card = card
         info = QLabel(
             "Dùng Page access token của bạn với quyền pages_manage_posts, "
@@ -209,7 +202,7 @@ class ScheduleTab(QWidget):
         layout.addLayout(token_field)
 
         self.connect_button = QPushButton("Xác thực và kết nối")
-        self.connect_button.setObjectName("BtnSecondary")
+        self.connect_button.setObjectName("Primary")
         self.connect_button.setMinimumHeight(42)
         self.connect_button.clicked.connect(self._connect_page)
         layout.addWidget(self.connect_button)
@@ -231,17 +224,17 @@ class ScheduleTab(QWidget):
         layout.addWidget(platforms)
 
     def _build_video_step(self) -> None:
-        card, layout = self._card("Chọn video", "02", "StepVideos")
+        card, layout = self._card("Chọn video", "Bước 2", "StepVideos")
         self.video_card = card
         self.import_button = QPushButton("＋  Thêm nhiều video")
-        self.import_button.setObjectName("BtnSecondary")
+        self.import_button.setObjectName("Primary")
         self.import_button.setMinimumHeight(42)
         self.import_button.clicked.connect(self._import_videos)
         layout.addWidget(self.import_button)
 
         self.media_stack = QStackedWidget()
-        self.media_empty = QLabel("Chưa có video. Thêm MP4 hoặc MOV để bắt đầu.")
-        self.media_empty.setObjectName("PageSubtitle")
+        self.media_empty = QLabel("Chưa có video nào.\nBấm \u201cThêm nhiều video\u201d để chọn tệp MP4 hoặc MOV.")
+        self.media_empty.setObjectName("EmptyState")
         self.media_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.media_empty.setWordWrap(True)
         self.media_empty.setMinimumHeight(96)
@@ -258,7 +251,7 @@ class ScheduleTab(QWidget):
         layout.addWidget(self.media_stack, 1)
 
     def _build_planning_step(self) -> None:
-        card, layout = self._card("Chia lịch", "03", "StepPlan")
+        card, layout = self._card("Chia lịch", "Bước 3", "StepPlan")
         self.planning_card = card
         self.account_combo = QComboBox()
         self.account_combo.setObjectName("FanpageCombo")
@@ -314,8 +307,8 @@ class ScheduleTab(QWidget):
         self.plan_button.setObjectName("Primary")
         self.plan_button.setMinimumHeight(42)
         self.plan_button.clicked.connect(self._make_schedule)
-        caption_row.addWidget(self.muse_caption_button, 0, Qt.AlignmentFlag.AlignTop)
-        caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignTop)
+        caption_row.addWidget(self.muse_caption_button, 0, Qt.AlignmentFlag.AlignBottom)
+        caption_row.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignBottom)
         layout.addLayout(caption_row)
         layout.addStretch(1)
 
@@ -331,7 +324,6 @@ class ScheduleTab(QWidget):
         title_row = QHBoxLayout()
         title = QLabel("Lịch đã tạo")
         title.setObjectName("SectionTitle")
-        title.setStyleSheet("font-size: 16px; font-weight: 800;")
         title_row.addWidget(title)
         title_row.addStretch(1)
         self.open_profile_button = QPushButton("Mở hồ sơ Chrome")
@@ -355,8 +347,8 @@ class ScheduleTab(QWidget):
         layout.addLayout(actions)
 
         self.schedule_stack = QStackedWidget()
-        self.schedule_empty = QLabel("Chưa có lịch. Chọn video, chọn Fanpage và tạo lịch ở cột bên trái.")
-        self.schedule_empty.setObjectName("PageSubtitle")
+        self.schedule_empty = QLabel("Chưa có lịch nào.\nLàm theo 3 bước ở cột bên trái: kết nối Fanpage, chọn video, rồi chia lịch.")
+        self.schedule_empty.setObjectName("EmptyState")
         self.schedule_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.schedule_empty.setWordWrap(True)
         self.schedule_empty.setMinimumHeight(130)
@@ -465,6 +457,17 @@ class ScheduleTab(QWidget):
         self.delete_button.setEnabled(has_posts)
         self.send_button.setEnabled(has_pending)
         self.send_all_button.setEnabled(has_pending)
+        self.delete_button.setToolTip(
+            "Xóa các lịch đang chờ đã chọn" if has_posts else "Chưa có lịch nào để xóa"
+        )
+        self.send_button.setToolTip(
+            "Gửi các lịch đang chờ đã chọn lên Fanpage"
+            if has_pending else "Chưa có lịch đang chờ để gửi — hãy chia lịch ở Bước 3 trước"
+        )
+        self.send_all_button.setToolTip(
+            "Gửi toàn bộ lịch đang chờ lên Fanpage"
+            if has_pending else "Chưa có lịch đang chờ để gửi — hãy chia lịch ở Bước 3 trước"
+        )
 
     def _update_summary_counts(self, *_args) -> None:
         selected = sum(

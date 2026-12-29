@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from core.config import StudioConfig
 
-logger = logging.getLogger("muse_studio.hardware")
+logger = logging.getLogger("smile_media_studio.hardware")
 
 
 if sys.platform == "win32":

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QTableWidget,
@@ -117,14 +118,16 @@ class StudioTab(QWidget):
 
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(14)
+        root.setSpacing(12)
 
         # ==============================================================
         # Left Panel (432px): 3-Mode Video Creation Inspector
         # ==============================================================
         inspector = QFrame()
         inspector.setObjectName("Card")
-        inspector.setFixedWidth(432)
+        inspector.setMinimumWidth(384)
+        inspector.setMaximumWidth(448)
+        inspector.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         il = QVBoxLayout(inspector)
         il.setContentsMargins(15, 14, 15, 14)
         il.setSpacing(9)
@@ -136,17 +139,19 @@ class StudioTab(QWidget):
         seg_lay.setContentsMargins(4, 4, 4, 4)
         seg_lay.setSpacing(4)
 
-        self.btn_mode_t2v = QPushButton("Văn Bản → Video")
-        self.btn_mode_i2v = QPushButton("Hình Ảnh → Video")
-        self.btn_mode_agent = QPushButton("AI Tự Dựng Phim")
+        self.btn_mode_t2v = QPushButton("Văn bản → Video")
+        self.btn_mode_i2v = QPushButton("Hình ảnh → Video")
+        self.btn_mode_agent = QPushButton("AI dựng phim")
         self._mode_buttons = (self.btn_mode_t2v, self.btn_mode_i2v, self.btn_mode_agent)
 
         self._mode_grp = QButtonGroup(self)
         self._mode_grp.setExclusive(True)
         for idx, b in enumerate(self._mode_buttons):
             b.setCheckable(True)
+            b.setObjectName("ModeBtn")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.setFixedHeight(32)
+            b.setFixedHeight(38)
+            b.setMinimumWidth(0)
             self._mode_grp.addButton(b, idx)
             seg_lay.addWidget(b, 1)
         il.addWidget(seg_frame)
@@ -156,12 +161,12 @@ class StudioTab(QWidget):
         proj_grid.setHorizontalSpacing(7)
         proj_grid.setVerticalSpacing(4)
 
-        lp = QLabel("TÊN DỰ ÁN")
+        lp = QLabel("Tên dự án")
         lp.setObjectName("FieldLabel")
         self.ag_proj_edit = QLineEdit("Du_An_Video_01")
         self.ag_proj_edit.textChanged.connect(lambda _t: self.refresh_output_folder_bar())
 
-        lc = QLabel("ACC CÙNG LÚC")
+        lc = QLabel("Chạy song song")
         lc.setObjectName("FieldLabel")
         self.conc_quick_spin = QSpinBox()
         self.conc_quick_spin.setRange(1, 50)
@@ -171,7 +176,7 @@ class StudioTab(QWidget):
         )
         self.conc_quick_spin.valueChanged.connect(self._on_quick_concurrency_changed)
 
-        lt = QLabel("BẢN QUAY")
+        lt = QLabel("Bản quay")
         lt.setObjectName("FieldLabel")
         self.takes_spin = QSpinBox()
         self.takes_spin.setRange(1, 4)
@@ -193,11 +198,11 @@ class StudioTab(QWidget):
         ing_grid = QGridLayout()
         ing_grid.setHorizontalSpacing(8)
         ing_grid.setVerticalSpacing(4)
-        l_c = QLabel("@NHÂN VẬT (TÍCH NHIỀU)")
+        l_c = QLabel("@Nhân vật (tích nhiều)")
         l_c.setObjectName("FieldLabel")
-        l_p = QLabel("#SẢN PHẨM / ĐẠO CỤ")
+        l_p = QLabel("#Sản phẩm / đạo cụ")
         l_p.setObjectName("FieldLabel")
-        l_e = QLabel("$BỐI CẢNH KHÔNG GIAN (TÍCH NHIỀU)")
+        l_e = QLabel("$Bối cảnh không gian (tích nhiều)")
         l_e.setObjectName("FieldLabel")
 
         self.char_picker = MultiSelectIngredientPicker(
@@ -241,17 +246,12 @@ class StudioTab(QWidget):
         self.multi_ref_lbl = QLabel("Chưa ghim tham chiếu (tích chọn tới 10 nhân vật/đạo cụ cùng cảnh)")
         self.multi_ref_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.multi_ref_lbl.setWordWrap(True)
-        self.multi_ref_lbl.setStyleSheet("color: #94A3B8; font-size: 11px;")
+        self.multi_ref_lbl.setObjectName("MutedText")
         self.btn_insert_tags = QPushButton("+ Chèn @Mã")
         self.btn_insert_tags.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_insert_tags.setFixedHeight(24)
+        self.btn_insert_tags.setFixedHeight(34)
+        self.btn_insert_tags.setObjectName("BtnSecondary")
         self.btn_insert_tags.setToolTip("Chèn nhanh các @mã đã tích chọn vào vị trí con trỏ ô câu lệnh để chỉ đạo từng nhân vật")
-        self.btn_insert_tags.setStyleSheet(
-            "QPushButton { background-color: rgba(20, 184, 166, 0.16); color: #2DD4BF; "
-            "border: 1px solid rgba(45, 212, 191, 0.38); border-radius: 5px; font-size: 11px; font-weight: 700; padding: 2px 8px; }"
-            "QPushButton:hover { background-color: rgba(20, 184, 166, 0.28); }"
-            "QPushButton:disabled { background-color: #151B28; color: #475569; border-color: #232C40; }"
-        )
         self.btn_insert_tags.setEnabled(False)
         self.btn_insert_tags.clicked.connect(self._insert_selected_tags_to_prompt)
         rs_lay.addWidget(self.multi_ref_lbl, 1)
@@ -259,7 +259,7 @@ class StudioTab(QWidget):
         il.addWidget(ref_strip)
 
         # Shared Voiceover & Lip-Sync Row
-        lv = QLabel("GIỌNG THUYẾT MINH TỰ ĐỘNG")
+        lv = QLabel("Giọng thuyết minh tự động")
         lv.setObjectName("FieldLabel")
         self.voice_combo = QComboBox()
         for vid, vlabel in VOICE_CATALOG.items():
@@ -280,39 +280,27 @@ class StudioTab(QWidget):
 
         sk_hdr = QHBoxLayout()
         sk_hdr.setSpacing(5)
-        sk_lbl = QLabel("TUYỆT KỸ AI (GITHUB & DIỄN ĐÀN)")
-        sk_lbl.setStyleSheet("color: #38BDF8; font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px;")
-        self.btn_prompt_doctor = QPushButton("⚡ Nâng Prompt")
+        sk_lbl = QLabel("Tuyệt kỹ AI")
+        sk_lbl.setObjectName("FieldLabel")
+        self.btn_prompt_doctor = QPushButton("Nâng prompt")
         self.btn_prompt_doctor.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_prompt_doctor.setFixedHeight(23)
+        self.btn_prompt_doctor.setFixedHeight(32)
+        self.btn_prompt_doctor.setObjectName("BtnSecondary")
         self.btn_prompt_doctor.setToolTip("Chẩn đoán lỗi & nâng cấp câu lệnh hiện tại theo cấu trúc 5 tầng Mx-Shell + Quy tắc trừ I2V")
-        self.btn_prompt_doctor.setStyleSheet(
-            "QPushButton { background-color: rgba(99, 102, 241, 0.22); color: #A5B4FC; "
-            "border: 1px solid rgba(129, 140, 248, 0.45); border-radius: 5px; font-size: 10.5px; font-weight: 700; padding: 1px 7px; }"
-            "QPushButton:hover { background-color: rgba(99, 102, 241, 0.36); }"
-        )
         self.btn_prompt_doctor.clicked.connect(self._quick_upgrade_active_prompt)
 
-        self.btn_reverse_mp4 = QPushButton("Mổ Xẻ Video")
+        self.btn_reverse_mp4 = QPushButton("Mổ xẻ video")
         self.btn_reverse_mp4.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_reverse_mp4.setFixedHeight(23)
+        self.btn_reverse_mp4.setFixedHeight(32)
+        self.btn_reverse_mp4.setObjectName("BtnSecondary")
         self.btn_reverse_mp4.setToolTip("Bóc tách bất kỳ video TikTok/Reels (.mp4) nào ra danh sách cảnh, góc máy & prompt để Clone")
-        self.btn_reverse_mp4.setStyleSheet(
-            "QPushButton { background-color: rgba(16, 185, 129, 0.18); color: #34D399; "
-            "border: 1px solid rgba(52, 211, 153, 0.42); border-radius: 5px; font-size: 10.5px; font-weight: 700; padding: 1px 7px; }"
-            "QPushButton:hover { background-color: rgba(16, 185, 129, 0.32); }"
-        )
         self.btn_reverse_mp4.clicked.connect(lambda: self.open_skills_hub(initial_tab=2))
 
-        self.btn_open_skill_hub = QPushButton("Kho Skill")
+        self.btn_open_skill_hub = QPushButton("Kho skill")
         self.btn_open_skill_hub.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_open_skill_hub.setFixedHeight(23)
+        self.btn_open_skill_hub.setFixedHeight(32)
+        self.btn_open_skill_hub.setObjectName("BtnSecondary")
         self.btn_open_skill_hub.setToolTip("Mở trọn bộ Kho Tuyệt Kỹ Video AI (16+ Skill, 16 Đạo Diễn, FPV Điểm dừng 1..N, Nạp SKILL.md)")
-        self.btn_open_skill_hub.setStyleSheet(
-            "QPushButton { background-color: rgba(245, 158, 11, 0.18); color: #FBBF24; "
-            "border: 1px solid rgba(251, 191, 36, 0.42); border-radius: 5px; font-size: 10.5px; font-weight: 700; padding: 1px 7px; }"
-            "QPushButton:hover { background-color: rgba(245, 158, 11, 0.32); }"
-        )
         self.btn_open_skill_hub.clicked.connect(lambda: self.open_skills_hub(initial_tab=0))
 
         sk_hdr.addWidget(sk_lbl)
@@ -352,7 +340,7 @@ class StudioTab(QWidget):
         ptl.setContentsMargins(0, 2, 0, 0)
         ptl.setSpacing(7)
 
-        lcam = QLabel("GÓC MÁY & ÁNH SÁNG ĐẠO DIỄN")
+        lcam = QLabel("Góc máy & ánh sáng đạo diễn")
         lcam.setObjectName("FieldLabel")
         ptl.addWidget(lcam)
 
@@ -387,7 +375,7 @@ class StudioTab(QWidget):
         opt_row.addWidget(self.sfx_combo, 1)
         ptl.addLayout(opt_row)
 
-        lp_txt = QLabel("NHẬP CÂU LỆNH TẠO VIDEO (MỖI DÒNG = 1 VIDEO)")
+        lp_txt = QLabel("Câu lệnh tạo video (mỗi dòng = 1 video)")
         lp_txt.setObjectName("FieldLabel")
         ptl.addWidget(lp_txt)
 
@@ -411,9 +399,9 @@ class StudioTab(QWidget):
         ptl.addLayout(t2v_act)
 
         csv_row = QHBoxLayout()
-        csv_btn = icon_btn("Nhập Tệp TXT / CSV / Excel", "upload", variant="secondary", icon_color="#CBD5E1")
+        csv_btn = icon_btn("Nhập Tệp TXT / CSV / Excel", "upload", variant="secondary", icon_color="#4B5565")
         csv_btn.clicked.connect(self._pick_batch_file)
-        smp_btn = icon_btn("Tải Tệp Mẫu", "download", variant="secondary", icon_color="#CBD5E1")
+        smp_btn = icon_btn("Tải Tệp Mẫu", "download", variant="secondary", icon_color="#4B5565")
         smp_btn.clicked.connect(self._save_sample_csv)
         csv_row.addWidget(csv_btn, 1)
         csv_row.addWidget(smp_btn, 1)
@@ -429,7 +417,7 @@ class StudioTab(QWidget):
         pil.setContentsMargins(0, 2, 0, 0)
         pil.setSpacing(7)
 
-        l_img = QLabel("CHỌN ẢNH ĐẦU VÀO (HỖ TRỢ 1 ẢNH HOẶC NHIỀU ẢNH HÀNG LOẠT)")
+        l_img = QLabel("Ảnh đầu vào (1 ảnh hoặc nhiều ảnh)")
         l_img.setObjectName("FieldLabel")
         pil.addWidget(l_img)
 
@@ -444,8 +432,8 @@ class StudioTab(QWidget):
         self.i2v_first_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.i2v_first_preview.setWordWrap(True)
         self.i2v_first_preview.setStyleSheet(
-            "background-color: #0D111A; border: 1.5px dashed #3B4A6B; "
-            "border-radius: 9px; color: #94A3B8; font-size: 11px;"
+            "background-color: #F8FAFC; border: 1.5px dashed #B9C2D0; "
+            "border-radius: 9px; color: #4B5565; font-size: 11px;"
         )
         btn_pick_first = icon_btn("Chọn Ảnh Đầu", "folder", variant="primary")
         btn_pick_first.clicked.connect(self._pick_i2v_first_image)
@@ -460,10 +448,10 @@ class StudioTab(QWidget):
         self.i2v_last_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.i2v_last_preview.setWordWrap(True)
         self.i2v_last_preview.setStyleSheet(
-            "background-color: #0D111A; border: 1.5px dashed #263148; "
-            "border-radius: 9px; color: #64748B; font-size: 11px;"
+            "background-color: #F8FAFC; border: 1.5px dashed #B9C2D0; "
+            "border-radius: 9px; color: #4B5565; font-size: 11px;"
         )
-        btn_pick_last = icon_btn("Chọn Ảnh Cuối", "folder", variant="secondary", icon_color="#CBD5E1")
+        btn_pick_last = icon_btn("Chọn Ảnh Cuối", "folder", variant="secondary", icon_color="#4B5565")
         btn_pick_last.clicked.connect(self._pick_i2v_last_image)
         f2_col.addWidget(self.i2v_last_preview)
         f2_col.addWidget(btn_pick_last)
@@ -473,9 +461,9 @@ class StudioTab(QWidget):
         pil.addLayout(frames_row)
 
         batch_img_row = QHBoxLayout()
-        btn_multi_img = icon_btn("Chọn Nhiều Ảnh (Gộp Chung Cảnh / Hàng Loạt)", "upload", variant="teal", icon_color="#22D3EE")
+        btn_multi_img = icon_btn("Chọn Nhiều Ảnh (Gộp Chung Cảnh / Hàng Loạt)", "upload", variant="teal", icon_color="#4B5565")
         btn_multi_img.clicked.connect(self._pick_i2v_multi_images)
-        btn_clr_img = icon_btn("Xóa Ảnh", "trash", variant="secondary", icon_color="#CBD5E1")
+        btn_clr_img = icon_btn("Xóa Ảnh", "trash", variant="secondary", icon_color="#4B5565")
         btn_clr_img.clicked.connect(self._clear_i2v_images)
         batch_img_row.addWidget(btn_multi_img, 3)
         batch_img_row.addWidget(btn_clr_img, 1)
@@ -505,7 +493,7 @@ class StudioTab(QWidget):
         i2v_pair_row.addWidget(self.i2v_norm_chk)
         pil.addLayout(i2v_pair_row)
 
-        li_p = QLabel("MÔ TẢ CHUYỂN ĐỘNG CHO ẢNH (& LỜI THOẠI SAU DẤU || NẾU CẦN)")
+        li_p = QLabel("Mô tả chuyển động (lời thoại sau dấu ||)")
         li_p.setObjectName("FieldLabel")
         pil.addWidget(li_p)
 
@@ -539,9 +527,9 @@ class StudioTab(QWidget):
 
         tpl_row = QGridLayout()
         tpl_row.setHorizontalSpacing(8)
-        ltpl = QLabel("KHUÔN MẪU KỊCH BẢN THƯƠNG MẠI")
+        ltpl = QLabel("Khuôn mẫu kịch bản")
         ltpl.setObjectName("FieldLabel")
-        lcnt = QLabel("SỐ CẢNH")
+        lcnt = QLabel("Số cảnh")
         lcnt.setObjectName("FieldLabel")
         self.tpl_combo = QComboBox()
         for tpl in COMMERCIAL_TEMPLATES:
@@ -557,7 +545,7 @@ class StudioTab(QWidget):
         tpl_row.setColumnStretch(1, 1)
         pal.addLayout(tpl_row)
 
-        lbrief = QLabel("MÔ TẢ NGẮN Ý TƯỞNG HOẶC SẢN PHẨM CẦN LÀM PHIM")
+        lbrief = QLabel("Ý tưởng hoặc sản phẩm cần làm phim")
         lbrief.setObjectName("FieldLabel")
         self.brief_edit = QPlainTextEdit()
         self.brief_edit.setPlaceholderText(
@@ -572,7 +560,7 @@ class StudioTab(QWidget):
         btn_agent_gen.setMinimumHeight(38)
         btn_agent_gen.clicked.connect(self._run_video_agent)
 
-        btn_sb_preview = icon_btn("Tạo Bộ Ảnh Xem Trước Khóa Đầu–Cuối", "camera", variant="teal", icon_color="#22D3EE")
+        btn_sb_preview = icon_btn("Tạo Bộ Ảnh Xem Trước Khóa Đầu–Cuối", "camera", variant="teal", icon_color="#4B5565")
         btn_sb_preview.setMinimumHeight(35)
         btn_sb_preview.clicked.connect(self._generate_storyboards)
 
@@ -592,41 +580,47 @@ class StudioTab(QWidget):
         # ==============================================================
         q_card = QFrame()
         q_card.setObjectName("Card")
+        q_card.setMinimumWidth(0)
+        q_card.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         ql = QVBoxLayout(q_card)
         ql.setContentsMargins(16, 15, 16, 15)
-        ql.setSpacing(12)
+        ql.setSpacing(10)
 
         q_bar = QHBoxLayout()
         q_bar.setSpacing(8)
         q_col = QVBoxLayout()
         q_col.setSpacing(2)
-        self.q_title = QLabel("Hàng Đợi Sản Xuất")
+        self.q_title = QLabel("Hàng đợi sản xuất")
         self.q_title.setObjectName("SectionTitle")
-        q_sub = QLabel("Kéo thả .txt, .csv, .xlsx hoặc tệp ảnh")
-        q_sub.setObjectName("MutedText")
+        q_sub = QLabel("Kéo thả tệp .txt, .csv, .xlsx hoặc ảnh vào đây để thêm cảnh.")
+        q_sub.setObjectName("QueueSubtitle")
         q_col.addWidget(self.q_title)
         q_col.addWidget(q_sub)
         q_bar.addLayout(q_col)
         q_bar.addStretch()
 
         self.filter_combo = QComboBox()
-        self.filter_combo.setMinimumWidth(135)
+        self.filter_combo.setMinimumWidth(0)
+        self.filter_combo.setMaximumWidth(190)
         self.filter_combo.addItem(ALL_PROJECTS_LABEL)
         self.filter_combo.currentTextChanged.connect(lambda _t: self.refresh_queue(force=True))
 
-        self.q_run_btn = icon_btn("Chạy Hàng Đợi", "play", variant="success", icon_color="#FFFFFF")
+        self.q_run_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#FFFFFF")
         self.q_run_btn.clicked.connect(self._toggle_queue_execution)
 
-        retry_all_btn = icon_btn("Chạy Lại Lỗi", "refresh", variant="warning", icon_color="#FBBF24")
+        retry_all_btn = icon_btn("Chạy lại lỗi", "refresh", variant="secondary", icon_color="#4B5565")
         retry_all_btn.clicked.connect(self._retry_failed)
-        clear_done_btn = icon_btn("Xóa Cảnh Xong", "trash", variant="secondary", icon_color="#CBD5E1")
+        clear_done_btn = icon_btn("Xóa cảnh xong", "trash", variant="secondary", icon_color="#4B5565")
         clear_done_btn.clicked.connect(self._clear_done)
 
-        q_bar.addWidget(self.filter_combo)
-        q_bar.addWidget(self.q_run_btn)
-        q_bar.addWidget(retry_all_btn)
-        q_bar.addWidget(clear_done_btn)
         ql.addLayout(q_bar)
+        q_actions = QHBoxLayout()
+        q_actions.setSpacing(8)
+        q_actions.addWidget(self.filter_combo, 1)
+        q_actions.addWidget(self.q_run_btn)
+        q_actions.addWidget(retry_all_btn)
+        q_actions.addWidget(clear_done_btn)
+        ql.addLayout(q_actions)
 
         # Live Queue Execution / Diagnostics Strip (shows immediately why jobs are running or waiting)
         self.q_state_banner = QFrame()
@@ -637,7 +631,7 @@ class StudioTab(QWidget):
         self.q_state_lbl = QLabel("")
         self.q_state_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.q_state_lbl.setWordWrap(True)
-        self.q_state_lbl.setStyleSheet("font-size: 11.5px; color: #E2E8F0;")
+        self.q_state_lbl.setStyleSheet("font-size: 11.5px; color: #16181D;")
         qs_lay.addWidget(self.q_state_lbl, 1)
         self.q_state_banner.setVisible(False)
         ql.addWidget(self.q_state_banner)
@@ -649,17 +643,19 @@ class StudioTab(QWidget):
         obl.setContentsMargins(11, 7, 11, 7)
         obl.setSpacing(8)
         out_ic = QLabel()
-        out_ic.setPixmap(svg_pixmap("folder", "#34D399", 16))
+        out_ic.setPixmap(svg_pixmap("folder", "#1D4ED8", 16))
         self.out_dir_lbl = QLabel("")
         self.out_dir_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.out_dir_lbl.setWordWrap(True)
+        self.out_dir_lbl.setMinimumWidth(0)
+        self.out_dir_lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.out_dir_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
-        btn_open_out = icon_btn("Mở Thư Mục", "folder", variant="teal", icon_color="#22D3EE")
+        btn_open_out = icon_btn("Mở thư mục", "folder", variant="secondary", icon_color="#4B5565")
         btn_open_out.clicked.connect(self._open_active_output_folder)
-        btn_pick_out = icon_btn("Đổi Nơi Lưu", "sliders", variant="secondary", icon_color="#CBD5E1")
+        btn_pick_out = icon_btn("Đổi nơi lưu", "sliders", variant="secondary", icon_color="#4B5565")
         btn_pick_out.clicked.connect(self._change_output_folder)
-        btn_goto_gal = icon_btn("Phòng Dựng & Ghép", "film", variant="primary")
+        btn_goto_gal = icon_btn("Dựng & ghép", "film", variant="secondary", icon_color="#4B5565")
         btn_goto_gal.clicked.connect(self._jump_to_gallery)
 
         obl.addWidget(out_ic)
@@ -669,33 +665,50 @@ class StudioTab(QWidget):
         obl.addWidget(btn_goto_gal)
         ql.addWidget(out_bar)
 
+        self.queue_empty = QLabel(
+            "Chưa có cảnh nào trong hàng đợi.\n"
+            "Nhập câu lệnh ở cột bên trái rồi bấm \u201cThêm hàng đợi\u201d, "
+            "hoặc kéo thả tệp .txt / .csv / .xlsx / ảnh vào đây."
+        )
+        self.queue_empty.setObjectName("EmptyState")
+        self.queue_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.queue_empty.setWordWrap(True)
+        self.queue_empty.setMaximumHeight(160)
+        self.queue_empty.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        ql.addWidget(self.queue_empty)
+
         self.table = QTableWidget(0, 6)
+        self.table.setMinimumWidth(0)
+        self.table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setWordWrap(True)
         self.table.setHorizontalHeaderLabels(
-            ["Cảnh", "Dự Án & Kiểu Tạo", "Câu Lệnh & Tệp Xuất", "TK & Độ Nét", "Trạng Thái", "Xem & Thao Tác"]
+            ["Cảnh", "Dự án & kiểu tạo", "Câu lệnh & tệp xuất", "Tài khoản", "Trạng thái", "Thao tác"]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.cellDoubleClicked.connect(self._on_row_double_clicked)
         hdr = self.table.horizontalHeader()
         hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(0, 48)
+        self.table.setColumnWidth(0, 52)
         hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(1, 146)
+        self.table.setColumnWidth(1, 132)
         hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(3, 124)
+        self.table.setColumnWidth(3, 108)
         hdr.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(4, 138)
+        self.table.setColumnWidth(4, 124)
         hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(5, 198)
+        self.table.setColumnWidth(5, 164)
         ql.addWidget(self.table, 1)
 
         # Embedded In-App Video Preview Dock right inside Xưởng Tạo Video!
         self.video_dock = EmbeddedVideoDock(self)
         ql.addWidget(self.video_dock)
+        ql.addStretch(1)
 
         root.addWidget(q_card, 1)
 
@@ -710,16 +723,7 @@ class StudioTab(QWidget):
             btn.blockSignals(True)
             btn.setChecked(active)
             btn.blockSignals(False)
-            if active:
-                btn.setStyleSheet(
-                    "background-color: #6366F1; color: #FFFFFF; border: none; "
-                    "border-radius: 6px; font-weight: 700; padding: 4px 6px;"
-                )
-            else:
-                btn.setStyleSheet(
-                    "background-color: transparent; color: #94A3B8; border: none; "
-                    "border-radius: 6px; font-weight: 600; padding: 4px 6px;"
-                )
+            # Visual state comes from QPushButton#ModeBtn:checked in the theme.
 
     def _check_lipsync_hardware(self, checked: bool) -> None:
         if not checked:
@@ -896,20 +900,20 @@ class StudioTab(QWidget):
         self.btn_insert_tags.setEnabled(bool(all_tags))
         if not all_tags:
             self.multi_ref_lbl.setText(
-                "<span style='color:#94A3B8;'>Chưa ghim tham chiếu (tích chọn tới 10 nhân vật/đạo cụ cùng cảnh)</span>"
+                "<span style='color:#4B5565;'>Chưa ghim tham chiếu (tích chọn tới 10 nhân vật/đạo cụ cùng cảnh)</span>"
             )
             return
         total = len(all_tags)
         shown = ", ".join(all_tags[:5]) + (f" +{total - 5}" if total > 5 else "")
         if total <= 10:
             self.multi_ref_lbl.setText(
-                f"<b style='color:#34D399;'>Đang ghim {total}/10 ảnh tham chiếu:</b> "
-                f"<span style='color:#E2E8F0;'>{shown}</span>"
+                f"<b style='color:#15803D;'>Đang ghim {total}/10 ảnh tham chiếu:</b> "
+                f"<span style='color:#16181D;'>{shown}</span>"
             )
         else:
             self.multi_ref_lbl.setText(
-                f"<b style='color:#FBBF24;'>Đã chọn {total} mục (vượt trần 10 ảnh/cảnh của Muse — lấy 10 mục đầu):</b> "
-                f"<span style='color:#E2E8F0;'>{shown}</span>"
+                f"<b style='color:#92400E;'>Đã chọn {total} mục (vượt trần 10 ảnh/cảnh của Muse — lấy 10 mục đầu):</b> "
+                f"<span style='color:#16181D;'>{shown}</span>"
             )
 
     def _insert_selected_tags_to_prompt(self) -> None:
@@ -1517,9 +1521,9 @@ class StudioTab(QWidget):
 
         st = self.ctx.scheduler.state
         active = st in ("running", "paused_waiting_quota")
-        self.q_run_btn.setText("Tạm Dừng" if active else "Chạy Hàng Đợi")
+        self.q_run_btn.setText("Tạm dừng" if active else "Chạy hàng đợi")
         self.q_run_btn.setIcon(svg_icon("pause" if active else "play", "#FFFFFF", 14))
-        self.q_run_btn.setObjectName("BtnWarning" if active else "BtnSuccess")
+        self.q_run_btn.setObjectName("BtnWarning" if active else "Primary")
         self.q_run_btn.style().unpolish(self.q_run_btn)
         self.q_run_btn.style().polish(self.q_run_btn)
 
@@ -1530,23 +1534,23 @@ class StudioTab(QWidget):
 
         if self.ctx.vpn.kill_switch_active and (queued_cnt > 0 or running_cnt > 0):
             reason = self.ctx.scheduler.last_block_reason or "Cầu Dao VPN đang khóa — vui lòng bật VPN để chạy tiếp."
-            self.q_state_lbl.setText(f"<b style='color:#FB7185;'>⚠ Tạm giữ hàng đợi (VPN):</b> {reason}")
+            self.q_state_lbl.setText(f"<b style='color:#B91C1C;'>⚠ Tạm giữ hàng đợi (VPN):</b> {reason}")
             self.q_state_banner.setVisible(True)
         elif st == "paused_waiting_quota" and queued_cnt > 0:
             self.q_state_lbl.setText(
-                "<b style='color:#FBBF24;'>⏳ Đang chờ hồi hạn mức:</b> "
+                "<b style='color:#92400E;'>⏳ Đang chờ hồi hạn mức:</b> "
                 "Tất cả tài khoản hiện chạm giới hạn 5h/tuần — phần mềm sẽ tự động chạy tiếp ngay khi có tài khoản hồi."
             )
             self.q_state_banner.setVisible(True)
         elif st in ("stopped", "paused") and queued_cnt > 0:
             self.q_state_lbl.setText(
-                f"<b style='color:#FBBF24;'>⏸ Có {queued_cnt} cảnh đang chờ chạy:</b> "
-                f"Bấm nút <b style='color:#34D399;'>Chạy Hàng Đợi</b> để chia đều cho tối đa <b>{cfg_conc} tài khoản</b> làm cùng lúc."
+                f"<b style='color:#92400E;'>⏸ Có {queued_cnt} cảnh đang chờ chạy:</b> "
+                f"Bấm nút <b>Chạy hàng đợi</b> để chia đều cho tối đa <b>{cfg_conc} tài khoản</b> làm cùng lúc."
             )
             self.q_state_banner.setVisible(True)
         elif running_cnt > 0:
             self.q_state_lbl.setText(
-                f"<b style='color:#38BDF8;'>⚡ Đang tạo song song {running_cnt} cảnh trên {distinct_accs} tài khoản riêng biệt</b> "
+                f"<b style='color:#1D4ED8;'>⚡ Đang tạo song song {running_cnt} cảnh trên {distinct_accs} tài khoản riêng biệt</b> "
                 f"(tối đa {cfg_conc} acc cùng lúc • còn {queued_cnt} cảnh chờ • ~45–110 giây/đợt)..."
             )
             self.q_state_banner.setVisible(True)
@@ -1555,9 +1559,12 @@ class StudioTab(QWidget):
 
     def refresh_output_folder_bar(self) -> None:
         target = self.ctx.config.project_output_dir(self._active_project_name())
+        shown = str(target)
+        if len(shown) > 44:
+            shown = shown[:18] + "…" + shown[-24:]
         self.out_dir_lbl.setText(
-            f"<span style='color:#94A3B8;'>Nơi lưu video:</span> "
-            f"<b style='color:#34D399;'>{target}</b>"
+            f"<span style='color:#4B5565;'>Nơi lưu video:</span> "
+            f"<b style='color:#1D4ED8;'>{shown}</b>"
         )
         self.out_dir_lbl.setToolTip(str(target))
 
@@ -1630,6 +1637,8 @@ class StudioTab(QWidget):
             self.filter_combo.blockSignals(False)
 
         visible = jobs if cur_filter == ALL_PROJECTS_LABEL else [j for j in jobs if j.project_name == cur_filter]
+        self.queue_empty.setVisible(not visible)
+        self.table.setVisible(bool(visible))
         self.refresh_output_folder_bar()
         self._update_queue_runner_controls(visible)
 
@@ -1670,7 +1679,7 @@ class StudioTab(QWidget):
         self._last_sig = sig
 
         self._row_output_paths = [j.output_path or "" for j in visible]
-        self.q_title.setText(f"Hàng Đợi Sản Xuất ({len(visible)} cảnh)")
+        self.q_title.setText(f"Hàng đợi sản xuất ({len(visible)} cảnh)")
         for r_old in range(self.table.rowCount()):
             for c_old in (4, 5):
                 old_w = self.table.cellWidget(r_old, c_old)
@@ -1778,7 +1787,7 @@ class StudioTab(QWidget):
 
                 btn_dir = QPushButton()
                 btn_dir.setObjectName("BtnTeal")
-                btn_dir.setIcon(svg_icon("folder", "#22D3EE", 13))
+                btn_dir.setIcon(svg_icon("folder", "#4B5565", 13))
                 btn_dir.setIconSize(QSize(13, 13))
                 btn_dir.setFixedWidth(27)
                 btn_dir.setToolTip(f"Mở thư mục & trỏ vào tệp:\n{j.output_path}")
@@ -1788,7 +1797,7 @@ class StudioTab(QWidget):
                 for ic_n, delta_v, tip in (("up", -1, "Đẩy cảnh lên trên"), ("down", 1, "Đẩy cảnh xuống dưới")):
                     b_mv = QPushButton()
                     b_mv.setObjectName("BtnSecondary")
-                    b_mv.setIcon(svg_icon(ic_n, "#CBD5E1", 13))
+                    b_mv.setIcon(svg_icon(ic_n, "#4B5565", 13))
                     b_mv.setIconSize(QSize(13, 13))
                     b_mv.setFixedWidth(27)
                     b_mv.setToolTip(tip)
@@ -1797,7 +1806,7 @@ class StudioTab(QWidget):
 
             btn_re = QPushButton()
             btn_re.setObjectName("BtnSecondary")
-            btn_re.setIcon(svg_icon("refresh", "#22D3EE", 13))
+            btn_re.setIcon(svg_icon("refresh", "#4B5565", 13))
             btn_re.setIconSize(QSize(13, 13))
             btn_re.setFixedWidth(27)
             btn_re.setToolTip("Chạy lại cảnh này")
@@ -1805,7 +1814,7 @@ class StudioTab(QWidget):
 
             btn_rm = QPushButton()
             btn_rm.setObjectName("BtnDanger")
-            btn_rm.setIcon(svg_icon("trash", "#FB7185", 13))
+            btn_rm.setIcon(svg_icon("trash", "#B91C1C", 13))
             btn_rm.setIconSize(QSize(13, 13))
             btn_rm.setFixedWidth(27)
             btn_rm.setToolTip("Xóa cảnh này")

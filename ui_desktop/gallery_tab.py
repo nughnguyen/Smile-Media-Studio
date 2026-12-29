@@ -81,9 +81,9 @@ class NativeVideoPreviewDialog(QDialog):
             ctrl = QHBoxLayout()
             btn_play = icon_btn("Phát Lại", "play", variant="primary")
             btn_play.clicked.connect(lambda: (player.setPosition(0), player.play()))
-            btn_pause = icon_btn("Tạm Dừng", "pause", variant="secondary", icon_color="#CBD5E1")
+            btn_pause = icon_btn("Tạm Dừng", "pause", variant="secondary", icon_color="#4B5565")
             btn_pause.clicked.connect(player.pause)
-            btn_ext = icon_btn("Mở Bằng Windows Media Player", "external", variant="teal", icon_color="#22D3EE")
+            btn_ext = icon_btn("Mở Bằng Windows Media Player", "external", variant="teal", icon_color="#4B5565")
             btn_ext.clicked.connect(lambda: os.startfile(str(video_path)) if sys.platform == "win32" else None)  # noqa: S606
             ctrl.addWidget(btn_play)
             ctrl.addWidget(btn_pause)
@@ -165,7 +165,7 @@ class RegenDialog(QDialog):
         cancel_btn = QPushButton("Hủy")
         cancel_btn.setObjectName("BtnSecondary")
         cancel_btn.clicked.connect(self.reject)
-        ok_btn = icon_btn("Tạo Lại Cảnh Ngay", "wand", variant="warning", icon_color="#FBBF24")
+        ok_btn = icon_btn("Tạo Lại Cảnh Ngay", "wand", variant="warning", icon_color="#92400E")
         ok_btn.clicked.connect(self._apply)
         btns.addWidget(cancel_btn)
         btns.addWidget(ok_btn)
@@ -205,7 +205,7 @@ class RegenDialog(QDialog):
 
 class GalleryTab(QWidget):
     """
-    Obsidian Cinema Storyboard & Scene Card-Grid Gallery (Runway / Google Flow aesthetic)
+    Storyboard & Scene Card-Grid Gallery (Runway / Google Flow aesthetic)
     with FFmpeg Master Export, CapCut PC Draft Exporter, and 2K/4K 60fps Enhancer.
     """
 
@@ -243,7 +243,7 @@ class GalleryTab(QWidget):
         bar1 = QHBoxLayout()
         bar1.setSpacing(10)
         self.proj_combo = QComboBox()
-        self.proj_combo.setMinimumWidth(160)
+        self.proj_combo.setMinimumWidth(0)
         self.proj_combo.currentTextChanged.connect(lambda _t: self.refresh_gallery())
 
         self.aspect_combo = QComboBox()
@@ -267,43 +267,44 @@ class GalleryTab(QWidget):
         for cg_key, cg_lbl in COLOR_GRADE_CATALOG.items():
             self.color_grade_combo.addItem(cg_lbl, cg_key)
 
-        bgm_btn = icon_btn("Chọn Nhạc Nền", "folder", variant="secondary", icon_color="#CBD5E1")
+        bgm_btn = icon_btn("Chọn nhạc nền", "folder", variant="secondary", icon_color="#4B5565")
         bgm_btn.clicked.connect(self._pick_bgm)
         self.bgm_lbl = QLabel("Chưa chọn nhạc")
         self.bgm_lbl.setObjectName("MutedText")
 
-        self.subs_chk = ToggleSwitch("Phụ Đề Nổi Karaoke")
+        self.subs_chk = ToggleSwitch("Phụ đề karaoke")
         self.subs_chk.setChecked(self.ctx.config.video.burn_karaoke_captions)
-        self.duck_chk = ToggleSwitch("Tự Nhỏ Nhạc Nền")
+        self.duck_chk = ToggleSwitch("Tự nhỏ nhạc nền")
         self.duck_chk.setChecked(self.ctx.config.video.auto_ducking_bgm)
 
         bar1.addWidget(QLabel("Dự án:"))
-        bar1.addWidget(self.proj_combo)
-        bar1.addWidget(self.aspect_combo)
-        bar1.addWidget(self.transition_combo)
+        bar1.addWidget(self.proj_combo, 1)
+        bar1.addWidget(self.aspect_combo, 1)
+        bar1.addWidget(self.transition_combo, 1)
         bar1.addWidget(self.xfade_spin)
-        bar1.addWidget(self.color_grade_combo)
-        bar1.addWidget(bgm_btn)
-        bar1.addWidget(self.bgm_lbl)
-        bar1.addSpacing(4)
-        bar1.addWidget(self.subs_chk)
-        bar1.addWidget(self.duck_chk)
-        bar1.addStretch()
+        bar1.addWidget(self.color_grade_combo, 1)
         tl.addLayout(bar1)
+        bar1b = QHBoxLayout()
+        bar1b.setSpacing(10)
+        bar1b.addWidget(bgm_btn)
+        bar1b.addWidget(self.bgm_lbl, 1)
+        bar1b.addWidget(self.subs_chk)
+        bar1b.addWidget(self.duck_chk)
+        tl.addLayout(bar1b)
 
         bar2 = QHBoxLayout()
         bar2.setSpacing(8)
-        merge_btn = icon_btn("Ghép Video Master", "film", variant="primary")
+        merge_btn = icon_btn("Ghép video master", "film", variant="primary")
         merge_btn.clicked.connect(self._merge_project)
 
-        shorts_btn = icon_btn("Cắt 3 Shorts Dọc", "sparkles", variant="success", icon_color="#FFFFFF")
+        shorts_btn = icon_btn("Cắt 3 Shorts dọc", "sparkles", variant="success", icon_color="#FFFFFF")
         shorts_btn.setToolTip("Tự động cắt tối đa 3 video Shorts dọc 1080x1920 kèm tiêu đề Hook & phụ đề nổi (chuẩn MoonReel)")
         shorts_btn.clicked.connect(self._export_three_shorts)
 
-        capcut_btn = icon_btn("Xuất CapCut PC", "scissors", variant="teal", icon_color="#22D3EE")
+        capcut_btn = icon_btn("Xuất CapCut PC", "scissors", variant="teal", icon_color="#4B5565")
         capcut_btn.clicked.connect(self._export_capcut)
 
-        zip_btn = icon_btn("Đóng Gói ZIP", "download", variant="secondary", icon_color="#CBD5E1")
+        zip_btn = icon_btn("Đóng gói ZIP", "download", variant="secondary", icon_color="#4B5565")
         zip_btn.setToolTip("Nén toàn bộ các cảnh hoàn tất, bản Master và Shorts của dự án thành 1 tệp .ZIP")
         zip_btn.clicked.connect(self._export_zip_pack)
 
@@ -312,29 +313,31 @@ class GalleryTab(QWidget):
         self.upscale_combo.addItem("Độ nét 4K • 60 khung/giây", ("4k", 60))
         self.upscale_combo.addItem("Độ nét 1080p • 60 khung/giây", ("1080p", 60))
 
-        upscale_btn = icon_btn("Nâng Nét 2K/4K", "wand", variant="warning", icon_color="#FBBF24")
+        upscale_btn = icon_btn("Nâng nét 2K/4K", "wand", variant="warning", icon_color="#92400E")
         upscale_btn.clicked.connect(self._upscale_merged_video)
 
-        open_dir_btn = icon_btn("Mở Thư Mục", "folder", variant="teal", icon_color="#22D3EE")
+        open_dir_btn = icon_btn("Mở thư mục", "folder", variant="teal", icon_color="#4B5565")
         open_dir_btn.clicked.connect(self._open_outputs_folder)
 
-        pick_dir_btn = icon_btn("Đổi Nơi Lưu", "sliders", variant="secondary", icon_color="#CBD5E1")
+        pick_dir_btn = icon_btn("Đổi nơi lưu", "sliders", variant="secondary", icon_color="#4B5565")
         pick_dir_btn.clicked.connect(self._change_output_folder)
 
-        ref_btn = icon_btn("Làm mới", "refresh", variant="secondary", icon_color="#CBD5E1")
+        ref_btn = icon_btn("Làm mới", "refresh", variant="secondary", icon_color="#4B5565")
         ref_btn.clicked.connect(self.refresh_gallery)
 
-        bar2.addWidget(merge_btn)
-        bar2.addWidget(shorts_btn)
-        bar2.addWidget(capcut_btn)
-        bar2.addWidget(zip_btn)
-        bar2.addWidget(self.upscale_combo)
-        bar2.addWidget(upscale_btn)
-        bar2.addStretch()
-        bar2.addWidget(open_dir_btn)
-        bar2.addWidget(pick_dir_btn)
-        bar2.addWidget(ref_btn)
+        bar2.addWidget(merge_btn, 1)
+        bar2.addWidget(shorts_btn, 1)
+        bar2.addWidget(capcut_btn, 1)
+        bar2.addWidget(zip_btn, 1)
         tl.addLayout(bar2)
+        bar3 = QHBoxLayout()
+        bar3.setSpacing(8)
+        bar3.addWidget(self.upscale_combo, 1)
+        bar3.addWidget(upscale_btn, 1)
+        bar3.addWidget(open_dir_btn, 1)
+        bar3.addWidget(pick_dir_btn, 1)
+        bar3.addWidget(ref_btn, 1)
+        tl.addLayout(bar3)
 
         # Visible Output Folder Path Row
         out_path_row = QFrame()
@@ -343,7 +346,7 @@ class GalleryTab(QWidget):
         opl.setContentsMargins(12, 6, 12, 6)
         opl.setSpacing(8)
         f_ic = QLabel()
-        f_ic.setPixmap(svg_pixmap("folder", "#34D399", 15))
+        f_ic.setPixmap(svg_pixmap("folder", "#15803D", 15))
         self.gallery_out_lbl = QLabel("")
         self.gallery_out_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.gallery_out_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -359,11 +362,11 @@ class GalleryTab(QWidget):
         mbl = QHBoxLayout(self.merged_banner)
         mbl.setContentsMargins(14, 8, 14, 8)
         self.merged_lbl = QLabel("")
-        self.merged_lbl.setStyleSheet("font-weight: 700; color: #34D399;")
+        self.merged_lbl.setStyleSheet("font-weight: 700; color: #15803D;")
         self.merged_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         play_merged_btn = icon_btn("Phát Video Hoàn Chỉnh", "play", variant="success")
         play_merged_btn.clicked.connect(self._play_merged)
-        reveal_merged_btn = icon_btn("Mở Vị Trí Tệp", "folder", variant="teal", icon_color="#22D3EE")
+        reveal_merged_btn = icon_btn("Mở Vị Trí Tệp", "folder", variant="teal", icon_color="#4B5565")
         reveal_merged_btn.clicked.connect(self._reveal_merged)
         mbl.addWidget(self.merged_lbl, 1)
         mbl.addWidget(play_merged_btn)
@@ -408,8 +411,8 @@ class GalleryTab(QWidget):
         proj = self.proj_combo.currentText()
         target = self.ctx.config.project_output_dir(proj)
         self.gallery_out_lbl.setText(
-            f"<span style='color:#94A3B8;'>Thư mục lưu video:</span> "
-            f"<b style='color:#34D399;'>{target}</b>"
+            f"<span style='color:#4B5565;'>Thư mục lưu video:</span> "
+            f"<b style='color:#15803D;'>{target}</b>"
         )
 
     def _change_output_folder(self) -> None:
@@ -654,7 +657,7 @@ class GalleryTab(QWidget):
             ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
             ic.setPixmap(svg_pixmap("film", "#6366F1", 42))
             et = QLabel("Chưa Có Phân Cảnh Nào Trong Phòng Dựng")
-            et.setStyleSheet("color: #F1F5F9; font-size: 16px; font-weight: 700;")
+            et.setStyleSheet("color: #16181D; font-size: 16px; font-weight: 700;")
             et.setAlignment(Qt.AlignmentFlag.AlignCenter)
             es = QLabel("Hãy sang mục 'Xưởng Tạo Video' ở thanh bên trái để tạo video từ Văn bản, Hình ảnh hoặc Kịch bản AI.")
             es.setObjectName("MutedText")
@@ -696,7 +699,7 @@ class GalleryTab(QWidget):
         # Header badges inside card
         top = QHBoxLayout()
         sc_lbl = QLabel(f"CẢNH {j.scene_order:02d}")
-        sc_lbl.setStyleSheet("color: #F8FAFC; font-weight: 800; font-size: 13px;")
+        sc_lbl.setStyleSheet("color: #16181D; font-weight: 800; font-size: 13px;")
         top.addWidget(sc_lbl)
         if j.is_broll:
             top.addWidget(make_badge("CẢNH PHỤ", "teal"))
@@ -735,14 +738,14 @@ class GalleryTab(QWidget):
         # Prompt & Voiceover snippet
         p_lbl = QLabel(j.prompt[:115] + ("..." if len(j.prompt) > 115 else ""))
         p_lbl.setWordWrap(True)
-        p_lbl.setStyleSheet("color: #CBD5E1; font-size: 12px;")
+        p_lbl.setStyleSheet("color: #4B5565; font-size: 12px;")
         p_lbl.setToolTip(j.prompt)
         cl.addWidget(p_lbl)
 
         if j.narration_text:
             vo_lbl = QLabel(f"Thoại: “{j.narration_text[:95]}”")
             vo_lbl.setWordWrap(True)
-            vo_lbl.setStyleSheet("color: #A5B4FC; font-size: 11.5px; font-style: italic;")
+            vo_lbl.setStyleSheet("color: #4F46E5; font-size: 11.5px; font-style: italic;")
             cl.addWidget(vo_lbl)
 
         acc_email = acc_map.get(j.assigned_account_id, "Chưa gán tài khoản") if j.assigned_account_id else "Chưa gán tài khoản"
@@ -762,12 +765,12 @@ class GalleryTab(QWidget):
                     ps, f"{project_name} — Cảnh {sc:02d}"
                 )
             )
-            btn_loc = icon_btn("Mở Tệp", "folder", variant="teal", icon_color="#22D3EE")
+            btn_loc = icon_btn("Mở Tệp", "folder", variant="teal", icon_color="#4B5565")
             btn_loc.clicked.connect(lambda _c=False, ps=j.output_path: reveal_in_explorer(ps))
             act.addWidget(btn_play, 1)
             act.addWidget(btn_loc)
 
-        btn_regen = icon_btn("Sửa && Tạo Lại Cảnh", "wand", variant="warning", icon_color="#FBBF24")
+        btn_regen = icon_btn("Sửa && Tạo Lại Cảnh", "wand", variant="warning", icon_color="#92400E")
         btn_regen.clicked.connect(lambda _c=False, jid=j.id: self._open_regen(jid))
         act.addWidget(btn_regen, 1)
         cl.addLayout(act)

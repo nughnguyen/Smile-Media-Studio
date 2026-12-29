@@ -103,12 +103,12 @@ class CharactersTab(QWidget):
         self.preview_lbl.setFixedHeight(140)
         self.preview_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_lbl.setStyleSheet(
-            "background-color: #0D111A; border: 1.5px dashed #2E3B56; "
-            "border-radius: 10px; color: #64748B; font-size: 11.5px;"
+            "background-color: #F8FAFC; border: 1.5px dashed #B9C2D0; "
+            "border-radius: 10px; color: #4B5565; font-size: 11.5px;"
         )
         fl.addWidget(self.preview_lbl)
 
-        pick_btn = icon_btn("Chọn Ảnh Gốc (.png / .jpg)", "folder", variant="secondary", icon_color="#CBD5E1")
+        pick_btn = icon_btn("Chọn Ảnh Gốc (.png / .jpg)", "folder", variant="secondary", icon_color="#4B5565")
         pick_btn.clicked.connect(self._pick_image)
         fl.addWidget(pick_btn)
 
@@ -353,7 +353,7 @@ class CharactersTab(QWidget):
             al = QHBoxLayout(act)
             al.setContentsMargins(4, 6, 4, 6)
             al.setSpacing(5)
-            btn_sync = icon_btn("Đồng Bộ Dàn", "upload", variant="teal", icon_color="#22D3EE")
+            btn_sync = icon_btn("Đồng Bộ Dàn", "upload", variant="teal", icon_color="#4B5565")
             btn_sync.clicked.connect(lambda _c=False, cid=ch.id, tg=ch.tag: self._sync_character_all(cid, tg))
 
             btn_del = QPushButton()

@@ -236,7 +236,7 @@ def export_capcut_desktop_draft(
             )
         for cc_drafts in cc_candidates:
             if cc_drafts.exists():
-                target_cc = cc_drafts / f"{safe_name}_MuseStudio"
+                target_cc = cc_drafts / f"{safe_name}_SmileMediaStudio"
                 shutil.copytree(draft_dir, target_cc, dirs_exist_ok=True)
                 break
 

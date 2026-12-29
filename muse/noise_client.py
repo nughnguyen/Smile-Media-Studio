@@ -46,7 +46,7 @@ from muse.errors import (
     MuseTransientError,
 )
 
-logger = logging.getLogger("muse_studio.noise")
+logger = logging.getLogger("smile_media_studio.noise")
 
 PROTOCOL_NAME = b"Noise_XX_25519_AESGCM_SHA256"
 MAX_PLAINTEXT_FRAME = 65489

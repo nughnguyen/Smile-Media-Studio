@@ -24,7 +24,7 @@ from muse.errors import (
 )
 from muse.mail_pickup import MailPickupClient, PickupMailMessage
 
-logger = logging.getLogger("muse_studio.auth")
+logger = logging.getLogger("smile_media_studio.auth")
 
 CaptchaChallengeHook = Callable[[dict[str, Any]], Awaitable[str | None]]
 

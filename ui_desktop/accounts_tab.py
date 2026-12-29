@@ -108,7 +108,7 @@ class BulkImportDialog(QDialog):
 
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        cancel_btn = icon_btn("Đóng", "trash", variant="secondary", icon_color="#CBD5E1")
+        cancel_btn = icon_btn("Đóng", "trash", variant="secondary", icon_color="#4B5565")
         cancel_btn.clicked.connect(self.reject)
         ok_btn = icon_btn("Nhập Vào Hệ Thống", "upload", variant="primary")
         ok_btn.clicked.connect(self._do_import)
@@ -243,11 +243,11 @@ class AccountsTab(QWidget):
         kpi_row = QGridLayout()
         kpi_row.setHorizontalSpacing(12)
         kpi_row.setVerticalSpacing(12)
-        self.card_total = StatMetricCard("TỔNG TÀI KHOẢN", "users", "#F8FAFC")
-        self.card_ready = StatMetricCard("SẴN SÀNG CHẠY", "check", "#34D399")
-        self.card_busy = StatMetricCard("ĐANG TẠO VIDEO", "play", "#60A5FA")
-        self.card_fault = StatMetricCard("HẾT HẠN MỨC / LỖI", "alert", "#FBBF24")
-        self.card_credits = StatMetricCard("HẠN MỨC TUẦN DÀN", "sparkles", "#A5B4FC")
+        self.card_total = StatMetricCard("Tổng tài khoản", "users", "#1D4ED8")
+        self.card_ready = StatMetricCard("Sẵn sàng chạy", "check", "#15803D")
+        self.card_busy = StatMetricCard("Đang tạo video", "play", "#60A5FA")
+        self.card_fault = StatMetricCard("Hết hạn mức / lỗi", "alert", "#92400E")
+        self.card_credits = StatMetricCard("Hạn mức tuần dàn", "sparkles", "#4F46E5")
 
         self.metric_cards = [self.card_total, self.card_ready, self.card_busy, self.card_fault, self.card_credits]
         self.metric_grid = kpi_row
@@ -262,7 +262,7 @@ class AccountsTab(QWidget):
         asl.setSpacing(12)
 
         auto_ic = QLabel()
-        auto_ic.setPixmap(svg_pixmap("sparkles", "#34D399", 18))
+        auto_ic.setPixmap(svg_pixmap("sparkles", "#15803D", 18))
         asl.addWidget(auto_ic)
 
         auto_info_col = QVBoxLayout()
@@ -277,15 +277,15 @@ class AccountsTab(QWidget):
         auto_info_col.addWidget(self.auto_pbar)
         asl.addLayout(auto_info_col, 1)
 
-        self.headless_chk = ToggleSwitch("Chạy ngầm (Không mở Chrome)")
+        self.headless_chk = ToggleSwitch("Chạy ngầm")
         self.headless_chk.setChecked(self.ctx.config.muse.auto_login_headless)
         self.headless_chk.toggled.connect(self._save_auto_login_prefs)
 
-        self.startup_login_chk = ToggleSwitch("Tự đăng nhập khi mở phần mềm")
+        self.startup_login_chk = ToggleSwitch("Tự đăng nhập khi mở app")
         self.startup_login_chk.setChecked(self.ctx.config.muse.auto_login_on_startup)
         self.startup_login_chk.toggled.connect(self._save_auto_login_prefs)
 
-        self.auto_all_btn = icon_btn("Tự Đăng Nhập Hết", "sparkles", variant="secondary", icon_color=TEXT)
+        self.auto_all_btn = icon_btn("Tự đăng nhập hết", "sparkles", variant="secondary", icon_color=TEXT)
         self.auto_all_btn.clicked.connect(self._on_auto_all_btn_clicked)
 
         asl.addWidget(self.headless_chk)
@@ -304,7 +304,7 @@ class AccountsTab(QWidget):
         bar.setSpacing(8)
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
-        title = QLabel("Danh Sách Dàn Tài Khoản Muse & Phiên Xác Thực OTP")
+        title = QLabel("Danh sách dàn tài khoản Muse")
         title.setObjectName("SectionTitle")
         sub = QLabel("Tự động xoay tài khoản khi chạm giới hạn 5h / tuần • Bắt buộc kết nối VPN ngoài Việt Nam")
         sub.setObjectName("MutedText")
@@ -313,19 +313,19 @@ class AccountsTab(QWidget):
         bar.addLayout(title_col)
         bar.addStretch()
 
-        imp_btn = icon_btn("Nhập Tài Khoản", "plus", variant="secondary")
+        imp_btn = icon_btn("Nhập tài khoản", "plus", variant="primary")
         imp_btn.clicked.connect(self._open_import)
         keep_btn = icon_btn("Nuôi Phiên Dàn", "shield", variant="success", icon_color="#FFFFFF")
         keep_btn.setToolTip(
             "Gia hạn ngầm hatch_sess (+30 ngày), One-Tap (+90 ngày) và đánh thức máy ảo Muse không tốn hạn mức"
         )
         keep_btn.clicked.connect(self._keepalive_fleet_now)
-        sync_btn = icon_btn("Đồng Bộ Hạn Mức 5h", "refresh", variant="teal", icon_color="#22D3EE")
+        sync_btn = icon_btn("Đồng Bộ Hạn Mức 5h", "refresh", variant="teal", icon_color="#4B5565")
         sync_btn.setToolTip(
             "Đồng bộ trực tiếp hạn mức thực tế từ Muse.ai và mở khóa tài khoản đã hết chu kỳ giới hạn 5 giờ"
         )
         sync_btn.clicked.connect(self._sync_all_quotas)
-        prx_btn = icon_btn("Thêm Proxy Riêng", "globe", variant="secondary", icon_color="#CBD5E1")
+        prx_btn = icon_btn("Thêm Proxy Riêng", "globe", variant="secondary", icon_color="#4B5565")
         prx_btn.clicked.connect(self._open_add_proxy)
 
         more_btn = QToolButton()
@@ -344,7 +344,7 @@ class AccountsTab(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setHorizontalHeaderLabels(
-            ["STT", "Tài Khoản Email", "Trạng Thái", "Hạn Mức (5h / Tuần)", "Giờ Hồi (5h / Tuần)", "Tuyến VPN", "Thao Tác Nhanh"]
+            ["STT", "Tài khoản email", "Trạng thái", "Hạn mức (5h / tuần)", "Giờ hồi (5h / tuần)", "Tuyến VPN", "Thao tác"]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -357,11 +357,11 @@ class AccountsTab(QWidget):
         hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setColumnWidth(2, 160)
         hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(3, 188)
+        self.table.setColumnWidth(3, 172)
         hdr.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         hdr.setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
-        self.table.setColumnWidth(6, 270)
+        self.table.setColumnWidth(6, 224)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # The quota bar tooltip retains reset and route details; avoid a page-wide horizontal scrollbar.
         self.table.setColumnHidden(4, True)
@@ -764,7 +764,7 @@ class AccountsTab(QWidget):
         faults = summary.out_of_quota_accounts + summary.need_relogin_accounts + summary.quarantined_accounts
         self.card_fault.set_value(f"{summary.out_of_quota_accounts} / {faults}")
         if is_mock:
-            self.card_credits.title_lbl.setText("TỔNG ĐIỂM CÒN LẠI")
+            self.card_credits.title_lbl.setText("Tổng điểm còn lại")
             self.card_credits.set_value(f"{summary.remaining_credits} ({summary.remaining_pct:.0f}%)")
         else:
             self.card_credits.title_lbl.setText("HẠN MỨC (5H / TUẦN)")
@@ -776,7 +776,7 @@ class AccountsTab(QWidget):
         h3_item = self.table.horizontalHeaderItem(3)
         h4_item = self.table.horizontalHeaderItem(4)
         if h3_item is not None:
-            h3_item.setText("Điểm Hạn Mức" if is_mock else "Hạn Mức (5h / Tuần)")
+            h3_item.setText("Điểm hạn mức" if is_mock else "Hạn mức (5h / tuần)")
         if h4_item is not None:
             h4_item.setText("Giờ Hồi Điểm" if is_mock else "Giờ Hồi (5h / Tuần)")
 
@@ -1009,7 +1009,7 @@ class AccountsTab(QWidget):
 
             btn_ip = QPushButton()
             btn_ip.setObjectName("BtnTeal")
-            btn_ip.setIcon(svg_icon("shield", "#22D3EE", 13))
+            btn_ip.setIcon(svg_icon("shield", "#4B5565", 13))
             btn_ip.setIconSize(QSize(13, 13))
             btn_ip.setFixedWidth(28)
             btn_ip.setToolTip("Kiểm tra IP thoát VPN ngoài Việt Nam của tài khoản / Proxy này")
@@ -1023,13 +1023,13 @@ class AccountsTab(QWidget):
             btn_auto.setToolTip("Tự động đăng nhập và điền mã OTP 6 số qua VPN ngoài Việt Nam")
             btn_auto.clicked.connect(lambda _c=False, aid=acc.id, em=acc.email: self._auto_otp_login(aid, em))
 
-            btn_man = icon_btn("Mở Tay", "external", variant="warning", icon_color="#FBBF24")
+            btn_man = icon_btn("Mở Tay", "external", variant="warning", icon_color="#92400E")
             btn_man.setToolTip("Mở cửa sổ Chrome gắn VPN ngoài Việt Nam để thao tác thủ công")
             btn_man.clicked.connect(lambda _c=False, aid=acc.id, em=acc.email: self._manual_assist(aid, em))
 
             btn_sync = QPushButton()
             btn_sync.setObjectName("BtnSecondary")
-            btn_sync.setIcon(svg_icon("refresh", "#CBD5E1", 14))
+            btn_sync.setIcon(svg_icon("refresh", "#4B5565", 14))
             btn_sync.setIconSize(QSize(14, 14))
             btn_sync.setFixedWidth(28)
             btn_sync.setToolTip("Đồng bộ hạn mức 5h / tuần thực tế từ Muse.ai")

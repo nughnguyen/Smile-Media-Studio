@@ -12,7 +12,7 @@ import numpy as np
 
 from core.config import StudioConfig
 
-logger = logging.getLogger("muse_studio.audio")
+logger = logging.getLogger("smile_media_studio.audio")
 
 VOICE_CATALOG: dict[str, str] = {
     "vi-VN-HoaiMyNeural": "Tiếng Việt — Nữ Hoài My (Tự nhiên / Quảng cáo)",

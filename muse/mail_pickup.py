@@ -13,7 +13,7 @@ from urllib.parse import quote, urlparse
 
 from curl_cffi.requests import AsyncSession
 
-logger = logging.getLogger("muse_studio.mail_pickup")
+logger = logging.getLogger("smile_media_studio.mail_pickup")
 
 DEFAULT_MAIL_PICKUP_URL = "https://mail.412559.xyz"
 

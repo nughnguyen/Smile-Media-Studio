@@ -46,11 +46,14 @@ def _migrate_legacy_storage(target: Path, legacy_candidates: list[Path]) -> None
 def get_user_data_root() -> Path:
     """
     Resolve writable folder for `config.yaml` and `storage/`:
-      - macOS frozen `.app`: `~/Library/Application Support/MuseStudio`
-      - Windows frozen `.exe`: `app_root` when writable (Portable / `%LOCALAPPDATA%\\Programs\\MuseStudio`),
-        or `%LOCALAPPDATA%\\MuseStudio` if placed inside a read-only `Program Files` directory.
+      - macOS frozen `.app`: `~/Library/Application Support/SmileMediaStudio`
+      - Windows frozen `.exe`: `app_root` when writable (Portable / `%LOCALAPPDATA%\\Programs\\SmileMediaStudio`),
+        or `%LOCALAPPDATA%\\SmileMediaStudio` if placed inside a read-only `Program Files` directory.
     """
     app_root = get_app_root()
+    # Legacy note: the "MuseStudio" folder names below are the pre-rename data
+    # locations. They are kept only so existing customers' data migrates to
+    # SmileMediaStudio instead of being orphaned after the rebrand.
     if sys.platform == "darwin" and getattr(sys, "frozen", False):
         support_dir = Path.home() / "Library" / "Application Support" / "SmileMediaStudio"
         legacy = Path.home() / "Library" / "Application Support" / "MuseStudio"
@@ -115,7 +118,7 @@ class MuseSettings:
     prefer_pure_noise_protocol: bool = True
     local_api_enabled: bool = True
     local_api_port: int = 8089
-    local_api_key: str = "muse-studio-local"
+    local_api_key: str = "smile-media-studio-local"
 
 
 @dataclass
@@ -283,7 +286,18 @@ class StudioConfig:
 
     @property
     def db_path(self) -> Path:
-        return self.storage_path / "muse_studio.db"
+        path = self.storage_path / "smile_media_studio.db"
+        if not path.exists():
+            # Legacy migration: pre-rename installs used "muse_studio.db".
+            # Copy it (plus SQLite sidecars) once so no customer data is lost.
+            legacy = self.storage_path / "muse_studio.db"
+            if legacy.is_file():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                for suffix in ("", "-wal", "-shm"):
+                    src = legacy.with_name(legacy.name + suffix)
+                    if src.is_file():
+                        shutil.copy2(src, path.with_name(path.name + suffix))
+        return path
 
     @property
     def secret_key_path(self) -> Path:

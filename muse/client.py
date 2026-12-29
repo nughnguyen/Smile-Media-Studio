@@ -43,7 +43,7 @@ from muse.prompts_core import (
     normalize_image_to_aspect,
 )
 
-logger = logging.getLogger("muse_studio.client")
+logger = logging.getLogger("smile_media_studio.client")
 
 LOCAL_ASSET_PREFIX = "muse_local_file://"
 STAGED_VIDEO_PREFIX = "muse_staged://"

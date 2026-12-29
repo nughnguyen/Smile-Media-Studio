@@ -98,10 +98,12 @@ class StatMetricCard(QFrame):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("KpiCard")
-        self.setMinimumHeight(82)
+        self.setMinimumHeight(78)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 11, 14, 11)
+        lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(4)
 
         top = QHBoxLayout()
@@ -143,12 +145,12 @@ class SidebarNavButton(QPushButton):
         self.setCheckable(True)
         self.setObjectName("BtnNav")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedHeight(54)
+        self.setFixedHeight(60)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 7, 12, 7)
-        lay.setSpacing(11)
+        lay.setContentsMargins(10, 6, 10, 6)
+        lay.setSpacing(10)
 
         self.icon_lbl = QLabel()
         self.icon_lbl.setFixedSize(28, 28)
@@ -156,9 +158,13 @@ class SidebarNavButton(QPushButton):
         lay.addWidget(self.icon_lbl)
 
         text_col = QVBoxLayout()
-        text_col.setSpacing(1)
+        text_col.setSpacing(2)
         self.title_lbl = QLabel(title)
         self.sub_lbl = QLabel(subtitle)
+        for lbl in (self.title_lbl, self.sub_lbl):
+            lbl.setWordWrap(False)
+            lbl.setMinimumWidth(0)
+            lbl.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.title_lbl.setObjectName("NavTitle")
         self.sub_lbl.setObjectName("NavSubtitle")
         text_col.addWidget(self.title_lbl)
@@ -182,10 +188,13 @@ def icon_btn(
     safe_text = text.replace("&&", "\x00").replace("&", "&&").replace("\x00", "&&")
     btn = QPushButton(safe_text)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    btn.setMinimumHeight(38)
+    if variant == "primary" and icon_color == TEXT:
+        icon_color = "#FFFFFF"
     btn.setIcon(svg_icon(icon_name, icon_color, 15))
     btn.setIconSize(QSize(15, 15))
     obj_map = {
-        "primary": "",
+        "primary": "Primary",
         "success": "BtnSuccess",
         "warning": "BtnWarning",
         "danger": "BtnDanger",
@@ -224,7 +233,7 @@ class MultiSelectIngredientPicker(QPushButton):
 
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setObjectName("IngredientPicker")
-        self.setMinimumHeight(42)
+        self.setMinimumHeight(40)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         self._menu = QMenu(self)

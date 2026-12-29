@@ -99,7 +99,7 @@ class SkillHubDialog(QDialog):
         t_col = QVBoxLayout()
         t_col.setSpacing(2)
         title_lbl = QLabel("KHO TUYỆT KỸ VIDEO AI THỰC CHIẾN (GITHUB • SEEDANCE • VEO • KLING • REDDIT)")
-        title_lbl.setStyleSheet("color: #F8FAFC; font-size: 15px; font-weight: 800;")
+        title_lbl.setStyleSheet("color: #16181D; font-size: 15px; font-weight: 800;")
         sub_lbl = QLabel(
             "Tích hợp mã nguồn thật từ visual-skills, DirectorSKILL, ai-shortfilm-prompts, video-prompt-reverse, "
             "fpv-immersive, ViMax & higgsfield-seedance2."
@@ -234,7 +234,7 @@ class SkillHubDialog(QDialog):
         rl.setSpacing(9)
 
         self.cat_skill_title = QLabel("Chọn một tuyệt kỹ bên trái")
-        self.cat_skill_title.setStyleSheet("color: #F8FAFC; font-size: 15px; font-weight: 800;")
+        self.cat_skill_title.setStyleSheet("color: #16181D; font-size: 15px; font-weight: 800;")
         self.cat_skill_title.setWordWrap(True)
         self.cat_skill_meta = QLabel("")
         self.cat_skill_meta.setTextFormat(Qt.TextFormat.RichText)
@@ -318,8 +318,8 @@ class SkillHubDialog(QDialog):
         sk = self._filtered_skills[row]
         self.cat_skill_title.setText(sk.title_vi)
         self.cat_skill_meta.setText(
-            f"<span style='color:#38BDF8;'><b>Nguồn mã nguồn:</b> {sk.source_repo}</span><br>"
-            f"<span style='color:#CBD5E1;'>{sk.summary_vi}</span>"
+            f"<span style='color:#1D4ED8;'><b>Nguồn mã nguồn:</b> {sk.source_repo}</span><br>"
+            f"<span style='color:#4B5565;'>{sk.summary_vi}</span>"
         )
         d_idx = self.cat_dir_combo.findData(sk.default_director_id)
         if d_idx >= 0:
@@ -438,7 +438,7 @@ class SkillHubDialog(QDialog):
         dl = QVBoxLayout(diag_card)
         dl.setContentsMargins(14, 12, 14, 12)
         self.doc_score_lbl = QLabel("Điểm chất lượng: Chưa kiểm định")
-        self.doc_score_lbl.setStyleSheet("color: #34D399; font-size: 14px; font-weight: 800;")
+        self.doc_score_lbl.setStyleSheet("color: #15803D; font-size: 14px; font-weight: 800;")
         self.doc_diag_area = QPlainTextEdit()
         self.doc_diag_area.setReadOnly(True)
         dl.addWidget(self.doc_score_lbl)
@@ -455,7 +455,7 @@ class SkillHubDialog(QDialog):
         ol.addWidget(self.doc_output_area, 1)
 
         d_act = QHBoxLayout()
-        b_use = icon_btn("Đưa Sang Xưởng Tạo Video", "wand", variant="teal", icon_color="#22D3EE")
+        b_use = icon_btn("Đưa Sang Xưởng Tạo Video", "wand", variant="teal", icon_color="#4B5565")
         b_use.clicked.connect(self._apply_doctor_to_studio)
         b_go = icon_btn("Tạo Video Ngay", "play", variant="success", icon_color="#FFFFFF")
         b_go.clicked.connect(self._enqueue_doctor_now)
@@ -552,9 +552,9 @@ class SkillHubDialog(QDialog):
         self.rev_sheet_lbl = QLabel("Chưa phân tích video")
         self.rev_sheet_lbl.setFixedHeight(260)
         self.rev_sheet_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.rev_sheet_lbl.setStyleSheet("background-color:#090D16; border:1px dashed #293548; border-radius:8px; color:#64748B;")
+        self.rev_sheet_lbl.setStyleSheet("background-color:#F8FAFC; border:1px dashed #B9C2D0; border-radius:8px; color:#4B5565;")
         sl.addWidget(self.rev_sheet_lbl, 1)
-        self.btn_open_sheet = icon_btn("Mở Thư Mục Ảnh Khung Hình Đã Tách", "folder", variant="teal", icon_color="#22D3EE")
+        self.btn_open_sheet = icon_btn("Mở Thư Mục Ảnh Khung Hình Đã Tách", "folder", variant="teal", icon_color="#4B5565")
         self.btn_open_sheet.setEnabled(False)
         self.btn_open_sheet.clicked.connect(self._open_reverse_folder)
         sl.addWidget(self.btn_open_sheet)
@@ -840,7 +840,7 @@ class SkillHubDialog(QDialog):
         cl.addWidget(QLabel("PROMPT BẢNG NHÂN VẬT CHUẨN ĐỂ TẠO ẢNH GỐC KHÓA MẶT"))
         cl.addWidget(self.cs_out_area, 1)
 
-        btn_cs_use = icon_btn("Đưa Sang Xưởng Tạo Video", "wand", variant="teal", icon_color="#22D3EE")
+        btn_cs_use = icon_btn("Đưa Sang Xưởng Tạo Video", "wand", variant="teal", icon_color="#4B5565")
         btn_cs_use.clicked.connect(
             lambda: (
                 self.on_apply_prompt(self.cs_out_area.toPlainText().strip(), None, "none", "none", "none"),
@@ -872,7 +872,7 @@ class SkillHubDialog(QDialog):
         imp_btns = QHBoxLayout()
         btn_import_md = icon_btn("Nhập Tệp SKILL.md (.md)", "upload", variant="primary")
         btn_import_md.clicked.connect(self._import_skill_md_dialog)
-        btn_open_sk_dir = icon_btn("Mở Thư Mục Custom Skills", "folder", variant="secondary", icon_color="#CBD5E1")
+        btn_open_sk_dir = icon_btn("Mở Thư Mục Custom Skills", "folder", variant="secondary", icon_color="#4B5565")
         btn_open_sk_dir.clicked.connect(lambda: reveal_in_explorer(self.ctx.config.custom_skills_dir))
         imp_btns.addWidget(btn_import_md, 1)
         imp_btns.addWidget(btn_open_sk_dir, 1)

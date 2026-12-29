@@ -30,7 +30,7 @@ from core.hma_manager import (
     detect_windows_system_proxy,
 )
 
-logger = logging.getLogger("muse_studio.vpn")
+logger = logging.getLogger("smile_media_studio.vpn")
 
 
 class KillSwitchError(RuntimeError):

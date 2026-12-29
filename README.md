@@ -1,12 +1,12 @@
 # Smile Media Studio
 
-Smile Media Studio combines the Muse Studio video-generation core and the ClipDesk scheduling workflow in one Windows/macOS desktop app.
+Smile Media Studio is a Windows/macOS desktop app that combines an AI video-generation workspace with a multi-platform scheduling workflow in one place.
 
 ## Main sections
 
-- **Tạo video AI** keeps the Muse Studio workspace, job scheduler, account pool, characters, gallery, and export tools. Each Muse account can use its own visible Chrome profile. The user signs in directly; Smile Media Studio does not ask for or store the Muse password.
+- **Tạo video AI** is the Smile Media Studio workspace: job scheduler, account pool, characters, gallery, and export tools. Each Muse account can use its own visible Chrome profile. The user signs in directly; Smile Media Studio does not ask for or store the Muse password.
 - **Lên lịch đăng** imports multiple MP4/MOV files, skips duplicate files by SHA-256, spreads selected videos across a date range, stores Page tokens encrypted, and sends scheduled Reels through Meta Graph API.
-- Without a validated VPN, the app opens on **Lên lịch đăng**. The Muse workspace remains behind its VPN gate and tells the user to connect and validate a VPN first.
+- Without a validated VPN, the app opens on **Lên lịch đăng**. The AI video workspace remains behind its VPN gate and tells the user to connect and validate a VPN first.
 
 Facebook Page publishing requires an authorized Page access token and Meta permissions `pages_manage_posts`, `pages_read_engagement`, and `pages_show_list`. The application does not automate Facebook personal profiles. TikTok requires an approved Content Posting API app and audit; its adapter is reserved but not enabled. Instagram and X also remain disabled until their approved API credentials are configured.
 

@@ -19,7 +19,7 @@ from typing import Callable
 if sys.platform == "win32":
     import ctypes.wintypes as wintypes
 
-logger = logging.getLogger("muse_studio.hma")
+logger = logging.getLogger("smile_media_studio.hma")
 
 # Socket options to pin outbound IPv4 traffic to a specific interface index:
 #   - Windows Winsock2: IP_UNICAST_IF = 31 (network byte order uint32)

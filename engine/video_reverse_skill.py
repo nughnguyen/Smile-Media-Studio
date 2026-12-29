@@ -11,7 +11,7 @@ computer vision (zero external paid API required):
   4. OpenCV Haar Face / Saliency Occupancy + HSV Luminance/Color Temperature classification for
      `shot_size`, `lighting`, and color mood.
   5. Sharpest non-flash First/Last Keyframe extraction per shot + Timestamped Contact Sheet PNG
-     + Model-ready prompt synthesis for 1-click Viral Video Cloning inside Muse Studio.
+     + Model-ready prompt synthesis for 1-click Viral Video Cloning inside Smile Media Studio.
 """
 from __future__ import annotations
 

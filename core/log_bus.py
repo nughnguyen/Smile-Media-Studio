@@ -44,7 +44,7 @@ GLOBAL_LOG_BUFFER = RingBufferLogHandler(max_lines=600)
 
 
 def setup_logging(level: int = logging.INFO) -> RingBufferLogHandler:
-    root = logging.getLogger("muse_studio")
+    root = logging.getLogger("smile_media_studio")
     root.setLevel(level)
     if GLOBAL_LOG_BUFFER not in root.handlers:
         root.addHandler(GLOBAL_LOG_BUFFER)

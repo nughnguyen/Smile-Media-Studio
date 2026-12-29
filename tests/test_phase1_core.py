@@ -51,7 +51,7 @@ def test_crypto_wrong_key_raises(tmp_path: Path) -> None:
 
 
 def test_database_schema_utc_and_constraints(tmp_path: Path) -> None:
-    db = Database(tmp_path / "muse_studio.db")
+    db = Database(tmp_path / "smile_media_studio.db")
     db.init_db()
     crypto = CryptoManager(tmp_path / ".secret.key")
     reset_at = utc_now() + timedelta(hours=6)
@@ -151,3 +151,19 @@ def test_config_top_level_use_mock_muse_sync(tmp_path: Path) -> None:
     loaded.save(cfg_file)
     saved_text = cfg_file.read_text(encoding="utf-8")
     assert "USE_MOCK_MUSE: true" in saved_text
+
+
+def test_legacy_database_migrates_to_smile_media_studio_name(tmp_path: Path) -> None:
+    cfg = load_config(tmp_path / "config.yaml")
+    cfg.storage_path.mkdir(parents=True, exist_ok=True)
+    # Pre-rename installs stored the database under the legacy file name.
+    legacy = cfg.storage_path / "muse_studio.db"
+    legacy.write_bytes(b"legacy-db-bytes")
+    (cfg.storage_path / "muse_studio.db-wal").write_bytes(b"wal-bytes")
+
+    path = cfg.db_path
+
+    assert path.name == "smile_media_studio.db"
+    assert path.read_bytes() == b"legacy-db-bytes"
+    assert (cfg.storage_path / "smile_media_studio.db-wal").read_bytes() == b"wal-bytes"
+    assert legacy.exists()  # original kept as a safety copy

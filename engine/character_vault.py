@@ -14,7 +14,7 @@ from core.config import StudioConfig
 from core.database import Account, Character, CharacterAccountMap, Database, utc_now
 from muse.client import MuseClient
 
-logger = logging.getLogger("muse_studio.character_vault")
+logger = logging.getLogger("smile_media_studio.character_vault")
 
 KIND_PREFIX = {
     "character": "@",

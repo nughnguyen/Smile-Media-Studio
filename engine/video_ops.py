@@ -28,7 +28,7 @@ from engine.subtitle_ops import (
     write_srt_subtitles,
 )
 
-logger = logging.getLogger("muse_studio.video_ops")
+logger = logging.getLogger("smile_media_studio.video_ops")
 
 TRANSITION_CATALOG: dict[str, str] = {
     "fade": "Chuyển cảnh: Mờ dần cổ điển (Fade)",
