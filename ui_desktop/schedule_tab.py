@@ -155,14 +155,14 @@ class ScheduleTab(QWidget):
     def _build_connection_step(self) -> None:
         card, layout = self._card("Tài khoản mạng xã hội", "Bước 1", "StepConnect")
         self.connection_card = card
-        body = QHBoxLayout()
-        body.setSpacing(14)
+        body = QVBoxLayout()
+        body.setSpacing(12)
         form_col = QVBoxLayout()
         form_col.setSpacing(7)
         list_col = QVBoxLayout()
         list_col.setSpacing(7)
-        body.addLayout(form_col, 2)
-        body.addLayout(list_col, 3)
+        body.addLayout(form_col)
+        body.addLayout(list_col)
         layout.addLayout(body)
         layout = form_col
         info = QLabel("Chọn nền tảng rồi đăng nhập một lần — app tự lưu phiên đăng nhập (cookie/token) mã hóa trên máy.")
@@ -257,6 +257,7 @@ class ScheduleTab(QWidget):
         list_col.addWidget(acc_title)
         self.accounts_table = QTableWidget(0, 4)
         self.accounts_table.setHorizontalHeaderLabels(["Tài khoản", "Nền tảng", "Đăng nhập", "Thao tác"])
+        self.accounts_table.verticalHeader().setVisible(False)
         self.accounts_table.setMinimumWidth(0)
         self.accounts_table.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
         self.accounts_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -597,7 +598,7 @@ class ScheduleTab(QWidget):
                 continue
             if table is getattr(self, "accounts_table", None):
                 # Action column fixed wide enough for Chrome + Xóa buttons.
-                action = 156
+                action = 196
                 rest = max(120, width - action)
                 widths = [int(rest * 0.46), int(rest * 0.30), rest - int(rest * 0.46) - int(rest * 0.30), action]
                 for col, w in enumerate(widths):
@@ -714,7 +715,7 @@ class ScheduleTab(QWidget):
                 open_btn = QPushButton("Chrome")
                 open_btn.setFixedHeight(32)
                 open_btn.setStyleSheet("padding: 2px 4px;")
-                open_btn.setMinimumWidth(72)
+                open_btn.setMinimumWidth(92)
                 open_btn.setToolTip("Mở hồ sơ Chrome của tài khoản này")
                 open_btn.clicked.connect(lambda _c=False, aid=account.id: self._open_profile_of(aid))
                 act_lay.addWidget(open_btn, 1)
@@ -722,7 +723,7 @@ class ScheduleTab(QWidget):
             del_btn.setObjectName("BtnDanger")
             del_btn.setFixedHeight(32)
             del_btn.setStyleSheet("padding: 2px 4px;")
-            del_btn.setMinimumWidth(56)
+            del_btn.setMinimumWidth(72)
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
             self.accounts_table.setCellWidget(row, 3, act)
