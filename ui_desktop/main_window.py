@@ -987,7 +987,12 @@ class MainWindow(QMainWindow):
 
     def _quit_from_tray(self) -> None:
         self._really_quit = True
+        if getattr(self, "_tray", None) is not None:
+            self._tray.hide()
+        self.showNormal()
         self.close()
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance().quit()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         # Closing the window keeps the app running in the tray so scheduled
