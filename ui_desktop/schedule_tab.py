@@ -682,11 +682,15 @@ class ScheduleTab(QWidget):
             del_btn.setObjectName("BtnDanger")
             del_btn.setFixedHeight(32)
             del_btn.setStyleSheet("padding: 2px 4px;")
-            del_btn.setMinimumWidth(52)
+            del_btn.setMinimumWidth(72)
             del_btn.setToolTip("Xóa video khỏi app và các lịch của video này (file gốc giữ nguyên)")
             del_btn.clicked.connect(lambda _c=False, mid=asset.id, name=asset.file_name: self._delete_media(mid, name))
-            self.media_table.setCellWidget(row, 7, del_btn)
-            self.media_table.setRowHeight(row, 44)
+            _wrap = QWidget()
+            _wl = QHBoxLayout(_wrap)
+            _wl.setContentsMargins(6, 6, 6, 6)
+            _wl.addWidget(del_btn)
+            self.media_table.setCellWidget(row, 7, _wrap)
+            self.media_table.setRowHeight(row, 58)
         self.media_stack.setCurrentIndex(1 if self.media else 0)
 
         platform_names = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân",
