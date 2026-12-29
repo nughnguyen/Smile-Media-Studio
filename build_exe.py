@@ -34,6 +34,38 @@ def generate_windows_ico(dest_ico: Path) -> Path:
     purely in Python + OpenCV with zero external icon tools required.
     """
     dest_ico.parent.mkdir(parents=True, exist_ok=True)
+    logo_src = Path(__file__).resolve().parent / "assets" / "logo.png"
+    if not logo_src.is_file():
+        try:
+            import base64 as _b64
+            from assets.logo_data import LOGO_PNG_B64
+            logo_src.parent.mkdir(parents=True, exist_ok=True)
+            logo_src.write_bytes(_b64.b64decode(LOGO_PNG_B64))
+        except Exception:
+            pass
+    if logo_src.is_file():
+        canvas = cv2.imread(str(logo_src), cv2.IMREAD_UNCHANGED)
+        if canvas.shape[2] == 3:
+            canvas = cv2.cvtColor(canvas, cv2.COLOR_BGR2BGRA)
+        canvas = cv2.resize(canvas, (512, 512), interpolation=cv2.INTER_AREA)
+        sizes = (16, 32, 48, 64, 128, 256)
+        png_payloads = []
+        for px in sizes:
+            scaled = cv2.resize(canvas, (px, px), interpolation=cv2.INTER_AREA)
+            ok, png_buf = cv2.imencode(".png", scaled)
+            if not ok:
+                raise RuntimeError(f"Failed to encode {px}x{px} PNG frame for Windows .ico")
+            png_payloads.append((px, png_buf.tobytes()))
+        header = struct.pack("<HHH", 0, 1, len(png_payloads))
+        offset = 6 + 16 * len(png_payloads)
+        entries, blobs = [], []
+        for px, data in png_payloads:
+            entries.append(struct.pack("<BBBBHHII", 0 if px >= 256 else px,
+                                       0 if px >= 256 else px, 0, 0, 1, 32, len(data), offset))
+            blobs.append(data)
+            offset += len(data)
+        dest_ico.write_bytes(header + b"".join(entries) + b"".join(blobs))
+        return dest_ico
     canvas = np.zeros((512, 512, 4), dtype=np.uint8)
 
     yy, xx = np.mgrid[0:512, 0:512].astype(np.float32)

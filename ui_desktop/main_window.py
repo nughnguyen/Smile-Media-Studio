@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -170,7 +171,17 @@ class MainWindow(QMainWindow):
         logo_box.setWordWrap(False)
         logo_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo_box.setObjectName("BrandLogo")
-        logo_box.setPixmap(svg_pixmap("logo", ACCENT_TEXT, 24))
+        try:
+            import base64 as _b64
+            from assets.logo_data import LOGO_PNG_B64
+            _pix = QPixmap()
+            _pix.loadFromData(_b64.b64decode(LOGO_PNG_B64), "PNG")
+            logo_box.setPixmap(_pix.scaled(
+                42, 42, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+            self.setWindowIcon(QIcon(_pix))
+        except Exception:
+            logo_box.setPixmap(svg_pixmap("logo", ACCENT_TEXT, 24))
         brand_txt = QVBoxLayout()
         brand_txt.setSpacing(1)
         b_name = QLabel("Smile Media Studio")
