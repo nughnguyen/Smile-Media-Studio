@@ -6,12 +6,13 @@ from datetime import date, time
 from pathlib import Path
 from uuid import uuid4
 
-from PySide6.QtCore import Qt, QDate, QTime, QTimer, QProcess
+from PySide6.QtCore import Qt, QDate, QTime, QTimer, QProcess, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QAbstractSpinBox, QComboBox, QDateEdit, QFileDialog, QFrame, QHBoxLayout,
     QGridLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QSizePolicy, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTimeEdit,
-    QInputDialog,
+    QDialog, QInputDialog, QTextBrowser,
     QVBoxLayout, QWidget,
 )
 
@@ -21,7 +22,7 @@ from engine.publishing import PublishingService
 from engine.platforms import platform_capabilities
 from ui_desktop.async_runner import AsyncioEngineRunner
 from ui_desktop.design_tokens import ACCENT, ACCENT_YELLOW, BORDER, MUTED, SURFACE, TEXT
-from ui_desktop.theme import apply_studio_theme
+from ui_desktop.theme import apply_studio_theme, studio_stylesheet
 from ui_desktop.muse_profiles import locate_chrome
 
 
@@ -177,6 +178,11 @@ class ScheduleTab(QWidget):
         info.setToolTip(info.text())
         info.setText("Page access token được mã hóa cục bộ.")
         layout.addWidget(info)
+        guide_btn = QPushButton("Hướng dẫn lấy Page ID && token từng bước")
+        guide_btn.setObjectName("BtnWarning")
+        guide_btn.setMinimumHeight(40)
+        guide_btn.clicked.connect(self._open_connect_guide)
+        layout.addWidget(guide_btn)
 
         self.page_id = QLineEdit()
         self.page_id.setPlaceholderText("Nhập Page ID")
@@ -222,6 +228,78 @@ class ScheduleTab(QWidget):
         platforms.setToolTip(platforms.text())
         platforms.setText("Fanpage sẵn sàng khi kết nối; nền tảng khác cần API và cấu hình riêng.")
         layout.addWidget(platforms)
+
+    def _open_connect_guide(self) -> None:
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Hướng dẫn kết nối Fanpage để đăng tự động")
+        dlg.resize(680, 640)
+        dlg.setStyleSheet(studio_stylesheet())
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setSpacing(10)
+        title = QLabel("Kết nối Fanpage từng bước")
+        title.setObjectName("SectionTitle")
+        lay.addWidget(title)
+        body = QTextBrowser()
+        body.setOpenExternalLinks(True)
+        body.setHtml(
+            "<p><b>Bạn cần 2 thứ:</b> <b>Page ID</b> (mã số của Fanpage) và "
+            "<b>Page access token</b> (khóa để app đăng bài thay bạn). Làm lần lượt:</p>"
+            "<h3>Bước 1 — Lấy Page ID</h3>"
+            "<ol>"
+            "<li>Mở Fanpage của bạn trên Facebook (tài khoản phải là <b>quản trị viên</b> của Page).</li>"
+            "<li>Vào <b>Cài đặt → Thiết lập Trang → Giới thiệu</b> (hoặc mục <b>Giới thiệu</b> của Page), "
+            "kéo xuống cuối sẽ thấy dòng <b>ID Trang</b> — dãy số dài, ví dụ 6155xxxxxxxxxxx.</li>"
+            "<li>Copy dãy số đó, dán vào ô <b>Page ID</b> ở Bước 1 trong app.</li>"
+            "</ol>"
+            "<h3>Bước 2 — Tạo ứng dụng Meta (làm 1 lần)</h3>"
+            "<ol>"
+            "<li>Vào <a href='https://developers.facebook.com/apps'>developers.facebook.com/apps</a>, "
+            "đăng nhập Facebook quản trị Page.</li>"
+            "<li>Bấm <b>Create App</b> → chọn loại <b>Business</b> → đặt tên bất kỳ → tạo xong giữ nguyên trang đó.</li>"
+            "</ol>"
+            "<h3>Bước 3 — Lấy Page access token</h3>"
+            "<ol>"
+            "<li>Mở <a href='https://developers.facebook.com/tools/explorer'>Graph API Explorer</a>.</li>"
+            "<li>Ở cột phải, mục <b>Meta App</b> chọn ứng dụng vừa tạo.</li>"
+            "<li>Bấm <b>Get Token → Get User Access Token</b>, tick 3 quyền: "
+            "<b>pages_show_list</b>, <b>pages_read_engagement</b>, <b>pages_manage_posts</b> → Generate Access Token → đồng ý cấp quyền.</li>"
+            "<li>Trong ô truy vấn, nhập <b>me/accounts</b> rồi bấm <b>Submit</b>.</li>"
+            "<li>Kết quả hiện danh sách các Page bạn quản trị. Tìm đúng Fanpage, copy giá trị "
+            "<b>access_token</b> của Page đó (đây là Page access token) và kiểm tra <b>id</b> khớp Page ID ở Bước 1.</li>"
+            "<li>Dán token vào ô <b>Page access token</b> trong app.</li>"
+            "</ol>"
+            "<h3>Bước 4 — Kết nối và đăng</h3>"
+            "<ol>"
+            "<li>Bấm <b>Xác thực và kết nối</b>. App kiểm tra token rồi lưu mã hóa trên máy của bạn.</li>"
+            "<li><b>Bước 2:</b> thêm video MP4/MOV. <b>Bước 3:</b> chọn Fanpage, chia ngày giờ, viết caption.</li>"
+            "<li>Bấm gửi lịch — video sẽ được đăng lên Fanpage đúng giờ đã hẹn.</li>"
+            "</ol>"
+            "<p><b>Lưu ý:</b> không chia sẻ token cho ai (ai có token là đăng bài thay bạn được). "
+            "Token lấy theo cách trên thường sống khoảng 60 ngày; hết hạn thì làm lại Bước 3 và kết nối lại. "
+            "Chỉ đăng lên Page bạn quản trị thì không cần gửi Meta xét duyệt ứng dụng.</p>"
+        )
+        lay.addWidget(body, 1)
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+        for label, url in (
+            ("Mở Meta for Developers", "https://developers.facebook.com/apps"),
+            ("Mở Graph API Explorer", "https://developers.facebook.com/tools/explorer"),
+        ):
+            btn = QPushButton(label)
+            btn.setObjectName("BtnSecondary")
+            btn.setMinimumHeight(40)
+            btn.setMinimumWidth(0)
+            btn.clicked.connect(lambda _c=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+            btn_row.addWidget(btn, 1)
+        close_btn = QPushButton("Đã hiểu, đóng lại")
+        close_btn.setObjectName("Primary")
+        close_btn.setMinimumHeight(40)
+        close_btn.setMinimumWidth(0)
+        close_btn.clicked.connect(dlg.accept)
+        btn_row.addWidget(close_btn, 1)
+        lay.addLayout(btn_row)
+        dlg.exec()
 
     def _build_video_step(self) -> None:
         card, layout = self._card("Chọn video", "Bước 2", "StepVideos")
