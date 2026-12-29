@@ -48,22 +48,22 @@ class ToggleSwitch(QCheckBox):
         track_rect = QRectF(2.0, y, track_w, track_h)
 
         if self.isChecked():
-            track_color = QColor(ACCENT) if self.isEnabled() else QColor(SURFACE)
-            border_color = QColor(ACCENT)
+            track_color = QColor("#FFD84D") if self.isEnabled() else QColor(SURFACE)
+            border_color = QColor("#24233E")
             knob_x = 2.0 + track_w - track_h + 2.5
         else:
-            track_color = QColor(SURFACE)
-            border_color = QColor(BORDER)
+            track_color = QColor("#FFFFFF")
+            border_color = QColor("#24233E")
             knob_x = 2.0 + 2.5
 
-        painter.setPen(QPen(border_color, 1.0))
+        painter.setPen(QPen(border_color, 2.0))
         painter.setBrush(track_color)
         painter.drawRoundedRect(track_rect, track_h / 2.0, track_h / 2.0)
 
         knob_d = track_h - 5.0
         knob_rect = QRectF(knob_x, y + 2.5, knob_d, knob_d)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(TEXT if self.isEnabled() else MUTED))
+        painter.setBrush(QColor("#24233E" if self.isEnabled() else MUTED))
         painter.drawEllipse(knob_rect)
 
         if self.text():
@@ -176,7 +176,9 @@ class SidebarNavButton(QPushButton):
 
     def _update_visual(self, active: bool) -> None:
         self.setProperty("active", active)
-        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, ACCENT if active else MUTED, 18))
+        self.icon_lbl.setPixmap(svg_pixmap(self._icon_name, "#F6F3FF" if active else MUTED, 18))
+        self.title_lbl.setStyleSheet(f"color: {'#F6F3FF' if active else TEXT};")
+        self.sub_lbl.setStyleSheet(f"color: {'#A0EFC9' if active else MUTED};")
 
 
 def icon_btn(
@@ -189,8 +191,8 @@ def icon_btn(
     btn = QPushButton(safe_text)
     btn.setCursor(Qt.CursorShape.PointingHandCursor)
     btn.setMinimumHeight(38)
-    if variant == "primary" and icon_color == TEXT:
-        icon_color = "#FFFFFF"
+    if variant in ("primary", "success", "warning", "teal") and icon_color in (TEXT, "#FFFFFF"):
+        icon_color = "#24233E"
     btn.setIcon(svg_icon(icon_name, icon_color, 15))
     btn.setIconSize(QSize(15, 15))
     obj_map = {

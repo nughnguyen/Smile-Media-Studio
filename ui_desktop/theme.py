@@ -4,28 +4,46 @@ from pathlib import Path
 
 import cv2
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import QComboBox, QLabel, QPushButton, QSizePolicy, QTableWidget, QWidget
+from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFrame,
+    QGraphicsDropShadowEffect,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QTableWidget,
+    QWidget,
+)
 
 
-BACKGROUND = "#F4F6FA"
-SURFACE = "#FFFFFF"
-INPUT = "#FFFFFF"
-TEXT = "#16181D"
-MUTED = "#4B5565"
-BORDER = "#DFE4EC"
-CONTROL_BORDER = "#B9C2D0"
-PRIMARY = "#1D4ED8"
-DISABLED_BG = "#F1F2F4"
-DISABLED_TEXT = "#6B7280"
-WARNING_BG = "#FFF6DB"
+# Design tokens ported from GumballZ Kit (nughnguyen.github.io/GumballZ-Kit),
+# light theme: lavender paper, deep ink, 2px ink borders, hard offset shadows,
+# yellow/mint accents. Component shapes mirror the site's .btn/.panel/.badge/
+# .nav-link/.segmented styles, translated to Qt QSS + drop-shadow effects.
+BACKGROUND = "#F6F3FF"      # --paper
+SIDEBAR = "#ECE7FA"         # --sidebar
+SURFACE = "#FDFCFF"         # --surface
+INPUT = "#FFFFFF"           # --input
+TEXT = "#24233E"            # --ink
+MUTED = "#57536D"           # --muted
+BORDER = "#A29BB6"          # --rule
+CONTROL_BORDER = "#A29BB6"
+PRIMARY = "#FFD84D"         # --yellow (accent button)
+INK = "#24233E"
+MINT = "#A0EFC9"            # --gumballz-mint
+GREEN = "#64E7A5"           # --green
+OUTLINE = "#0649B8"         # --outline (focus)
+DISABLED_BG = "#E9E4F5"
+DISABLED_TEXT = "#7A7590"
+WARNING_BG = "#FFF3B0"
 
 # Compatibility names used by older view modules. They resolve to this theme.
-ACCENT = PRIMARY
-ACCENT_TEXT = SURFACE
-ACCENT_YELLOW = WARNING_BG
+ACCENT = INK
+ACCENT_TEXT = INK
+ACCENT_YELLOW = PRIMARY
 ACCENT_PINK = BACKGROUND
-ACCENT_GREEN = BACKGROUND
+ACCENT_GREEN = MINT
 
 
 STUDIO_STYLESHEET = f"""
@@ -35,31 +53,35 @@ QWidget {{
     font-size: 14px;
 }}
 QMainWindow, QDialog {{ background: {BACKGROUND}; }}
-QFrame#SidebarRail {{ background: {SURFACE}; border-right: 1px solid {BORDER}; }}
-QFrame#TopHeader, QFrame#WorkspacePage {{ background: {BACKGROUND}; border: none; }}
-QFrame#Card, QFrame#KpiCard, QFrame#SubCard, QFrame#StepConnect,
+QFrame#SidebarRail {{ background: {SIDEBAR}; border-right: 2px solid {INK}; }}
+QFrame#TopHeader {{ background: {SURFACE}; border: none; border-bottom: 2px solid {INK}; }}
+QFrame#WorkspacePage {{ background: {BACKGROUND}; border: none; }}
+QFrame#Card, QFrame#KpiCard, QFrame#StepConnect,
 QFrame#StepVideos, QFrame#StepPlan, QFrame#SchedulePanel {{
-    background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 12px;
+    background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; border-radius: 8px;
 }}
-QFrame#HardwareNotice {{ background: {WARNING_BG}; border: 1px solid #E8D9A8; border-radius: 8px; }}
-QLabel#BrandLogo {{ background: {PRIMARY}; border-radius: 10px; }}
+QFrame#SubCard {{
+    background: {BACKGROUND}; color: {TEXT}; border: 2px solid {INK}; border-radius: 6px;
+}}
+QFrame#HardwareNotice {{ background: {WARNING_BG}; border: none; border-bottom: 2px solid {INK}; border-radius: 0; }}
+QLabel#BrandLogo {{ background: {PRIMARY}; border: 2px solid {INK}; border-radius: 6px; }}
 QLabel#BrandName {{ color: {TEXT}; font-size: 15px; font-weight: 800; }}
-QLabel#BrandSub {{ color: {PRIMARY}; font-size: 11px; font-weight: 700; }}
+QLabel#BrandSub {{ color: {MUTED}; font-size: 11px; font-weight: 700; }}
 QLabel#NavSection {{ color: {MUTED}; font-size: 11px; font-weight: 800; padding-left: 4px; }}
 QLabel#HardwareTitle {{ color: {MUTED}; font-size: 11px; font-weight: 800; }}
 QLabel#HardwareValue {{ color: {TEXT}; font-size: 12px; font-weight: 600; }}
 QLabel#PageTitleSmall {{ color: {TEXT}; font-size: 20px; font-weight: 800; }}
-QLabel#EmptyState {{ color: {MUTED}; background: #F8FAFC; border: 1.5px dashed {CONTROL_BORDER}; border-radius: 10px; padding: 18px; font-size: 13px; }}
-QLabel#StepBadge {{ background: {PRIMARY}; color: #FFFFFF; border-radius: 9px; padding: 2px 8px; font-size: 12px; font-weight: 800; }}
-QLabel#VpnNotice {{ background: {WARNING_BG}; color: #6B5300; border: 1px solid #E8D9A8; border-radius: 9px; padding: 8px 12px; font-weight: 600; }}
-QPushButton#ModeBtn {{ background: transparent; color: {MUTED}; border: 1px solid transparent; border-radius: 8px; padding: 6px 4px; font-size: 13px; font-weight: 600; }}
-QPushButton#ModeBtn:hover {{ background: #EEF2FA; color: {TEXT}; }}
-QPushButton#ModeBtn:checked {{ background: {PRIMARY}; color: #FFFFFF; border-color: {PRIMARY}; font-weight: 700; }}
-QLabel#InfoPanel {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px; padding: 10px; }}
+QLabel#EmptyState {{ color: {MUTED}; background: {INPUT}; border: 2px dashed {BORDER}; border-radius: 7px; padding: 18px; font-size: 13px; }}
+QLabel#StepBadge {{ background: {PRIMARY}; color: {INK}; border: 2px solid {INK}; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 800; }}
+QLabel#VpnNotice {{ background: {WARNING_BG}; color: {INK}; border: 2px solid {INK}; border-radius: 6px; padding: 8px 12px; font-weight: 700; }}
+QPushButton#ModeBtn {{ background: transparent; color: {MUTED}; border: 2px solid transparent; border-radius: 4px; padding: 6px 4px; font-size: 13px; font-weight: 700; }}
+QPushButton#ModeBtn:hover {{ background: {SIDEBAR}; color: {TEXT}; }}
+QPushButton#ModeBtn:checked {{ background: {INK}; color: {BACKGROUND}; border-color: {INK}; font-weight: 800; }}
+QLabel#InfoPanel {{ background: {INPUT}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 5px; padding: 10px; }}
 QLabel#LicenseStatus[ok="true"] {{ color: #276749; }}
 QLabel#LicenseStatus[ok="false"] {{ color: #A33131; }}
 QLabel {{ color: {TEXT}; background: transparent; }}
-QLabel#PageTitle {{ color: {TEXT}; font-size: 23px; font-weight: 800; }}
+QLabel#PageTitle {{ color: {TEXT}; font-size: 24px; font-weight: 900; }}
 QLabel#SectionTitle {{ color: {TEXT}; font-size: 16px; font-weight: 700; }}
 QLabel#PageSubtitle, QLabel#MutedText, QLabel#QueueSubtitle {{ color: {MUTED}; font-size: 13px; }}
 QLabel#FieldLabel {{ color: {MUTED}; font-size: 12px; font-weight: 700; }}
@@ -67,22 +89,22 @@ QLabel#NavTitle {{ color: {TEXT}; font-size: 14px; font-weight: 600; }}
 QLabel#NavSubtitle {{ color: {MUTED}; font-size: 12px; }}
 QLabel#MetricTitle {{ color: {MUTED}; font-size: 12px; font-weight: 600; }}
 QLabel#MetricValue {{ color: {TEXT}; font-size: 24px; font-weight: 800; }}
-QLabel#MetricIcon {{ color: {PRIMARY}; background: {BACKGROUND}; border-radius: 6px; }}
-QLabel#StatusBadge {{ color: {MUTED}; background: #EEF1F6; border: 1px solid {BORDER}; border-radius: 9px; padding: 3px 9px; font-size: 12px; font-weight: 600; }}
-QLabel#StatusBadge[tone="green"] {{ color: #166534; background: #E7F6EC; border-color: #BFE6CC; }}
-QLabel#StatusBadge[tone="red"] {{ color: #9B2226; background: #FDECEC; border-color: #F5C6C6; }}
-QLabel#StatusBadge[tone="amber"] {{ color: #7A5200; background: #FFF4D6; border-color: #EBD9A0; }}
-QLabel#StatusBadge[tone="blue"], QLabel#StatusBadge[tone="teal"], QLabel#StatusBadge[tone="indigo"], QLabel#StatusBadge[tone="purple"] {{ color: {PRIMARY}; background: #E8EFFF; border-color: #C3D4FB; }}
+QLabel#MetricIcon {{ color: {INK}; background: {MINT}; border: 1px solid {INK}; border-radius: 5px; }}
+QLabel#StatusBadge {{ color: {INK}; background: #FFFCF3; border: 2px solid {INK}; border-radius: 4px; padding: 3px 8px; font-family: Consolas, "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; }}
+QLabel#StatusBadge[tone="green"] {{ color: {INK}; background: {GREEN}; border-color: {INK}; }}
+QLabel#StatusBadge[tone="red"] {{ color: {INK}; background: #FF8E83; border-color: {INK}; }}
+QLabel#StatusBadge[tone="amber"] {{ color: {INK}; background: {PRIMARY}; border-color: {INK}; }}
+QLabel#StatusBadge[tone="blue"], QLabel#StatusBadge[tone="teal"], QLabel#StatusBadge[tone="indigo"], QLabel#StatusBadge[tone="purple"] {{ color: {INK}; background: #A7C3FF; border-color: {INK}; }}
 QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QDateEdit, QTimeEdit,
 QSpinBox, QDoubleSpinBox {{
     background: {INPUT}; color: {TEXT}; border: 1px solid {CONTROL_BORDER};
-    border-radius: 9px; padding: 7px 11px; min-height: 24px;
-    selection-background-color: #DCE6FF; selection-color: {TEXT};
+    border-radius: 5px; padding: 7px 11px; min-height: 24px;
+    selection-background-color: {PRIMARY}; selection-color: #141414;
 }}
 QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover, QComboBox:hover,
 QDateEdit:hover, QTimeEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover {{ border-color: {PRIMARY}; }}
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus,
-QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{ border: 2px solid {PRIMARY}; padding: 6px 10px; }}
+QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{ border: 2px solid {OUTLINE}; padding: 6px 10px; }}
 QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled,
 QDateEdit:disabled, QTimeEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{
     background: {DISABLED_BG}; color: {DISABLED_TEXT}; border-color: {BORDER};
@@ -90,55 +112,59 @@ QDateEdit:disabled, QTimeEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabl
 QLineEdit::placeholder, QTextEdit::placeholder, QPlainTextEdit::placeholder {{ color: {MUTED}; }}
 QSpinBox::up-button, QSpinBox::down-button,
 QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{ width: 0; border: none; }}
-QComboBox QAbstractItemView {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {CONTROL_BORDER}; outline: none; padding: 4px; }}
+QComboBox QAbstractItemView {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; outline: none; padding: 4px; }}
 QComboBox QAbstractItemView::item {{ min-height: 30px; padding: 5px 8px; }}
-QComboBox QAbstractItemView::item:selected {{ background: #EAF0FF; color: {TEXT}; }}
+QComboBox QAbstractItemView::item:selected {{ background: {PRIMARY}; color: {INK}; }}
 QCalendarWidget QWidget {{ background: {SURFACE}; color: {TEXT}; alternate-background-color: {BACKGROUND}; }}
 QCalendarWidget QToolButton {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {CONTROL_BORDER}; border-radius: 6px; min-height: 30px; }}
 QCalendarWidget QToolButton:hover {{ background: #EEF2FA; }}
 QCalendarWidget QAbstractItemView:enabled {{ background: {SURFACE}; color: {TEXT}; selection-background-color: #DCE6FF; selection-color: {TEXT}; }}
-QPushButton, QToolButton {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {CONTROL_BORDER}; border-radius: 9px; padding: 7px 13px; min-height: 24px; font-weight: 600; }}
-QPushButton:hover, QToolButton:hover {{ background: #F7F8FA; border-color: #AEB5C0; }}
-QPushButton:focus, QToolButton:focus {{ border: 2px solid {PRIMARY}; padding: 6px 12px; }}
-QPushButton:pressed, QToolButton:pressed {{ background: #E9EDF5; }}
+QPushButton, QToolButton {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; border-radius: 5px; padding: 7px 13px; min-height: 24px; font-weight: 760; }}
+QPushButton:hover, QToolButton:hover {{ background: {SIDEBAR}; }}
+QPushButton:focus, QToolButton:focus {{ border: 2px solid {OUTLINE}; }}
+QPushButton:pressed, QToolButton:pressed {{ background: {SIDEBAR}; }}
 QPushButton:disabled, QToolButton:disabled {{ background: {DISABLED_BG}; color: {DISABLED_TEXT}; border-color: {BORDER}; }}
-QPushButton#Primary {{ background: {PRIMARY}; color: {SURFACE}; border-color: {PRIMARY}; }}
-QPushButton#Primary:hover {{ background: #1E40AF; color: {SURFACE}; }}
+QPushButton#Primary {{ background: {PRIMARY}; color: #101010; border-color: {INK}; font-weight: 800; }}
+QPushButton#Primary:hover {{ background: #FFE27A; color: #101010; }}
 QPushButton#Primary:disabled {{ background: {DISABLED_BG}; color: {DISABLED_TEXT}; border-color: {BORDER}; }}
-QPushButton#BtnWarning, QPushButton#BtnDanger, QPushButton#BtnSecondary,
-QPushButton#BtnGhost, QPushButton#BtnSuccess, QPushButton#BtnTeal {{ background: {SURFACE}; color: {TEXT}; border-color: {CONTROL_BORDER}; }}
+QPushButton#BtnSecondary, QPushButton#BtnGhost {{ background: {SURFACE}; color: {TEXT}; border-color: {INK}; }}
+QPushButton#BtnSuccess, QPushButton#BtnTeal {{ background: {MINT}; color: {INK}; border-color: {INK}; font-weight: 800; }}
+QPushButton#BtnSuccess:hover, QPushButton#BtnTeal:hover {{ background: {GREEN}; }}
+QPushButton#BtnWarning {{ background: {PRIMARY}; color: #101010; border-color: {INK}; font-weight: 800; }}
+QPushButton#BtnDanger {{ background: #FF8E83; color: {INK}; border-color: {INK}; font-weight: 800; }}
 QPushButton#BtnWarning:disabled, QPushButton#BtnDanger:disabled,
 QPushButton#BtnSecondary:disabled, QPushButton#BtnGhost:disabled,
 QPushButton#BtnSuccess:disabled, QPushButton#BtnTeal:disabled {{
     background: {DISABLED_BG}; color: {DISABLED_TEXT}; border-color: {BORDER};
 }}
-QPushButton#BtnNav {{ background: transparent; color: {TEXT}; border: 1px solid transparent; border-radius: 10px; text-align: left; padding: 4px 6px; }}
-QPushButton#BtnNav:hover {{ background: #F1F5FB; }}
-QPushButton#BtnNav:checked {{ background: #E8EFFF; border-color: #C3D4FB; }}
+QPushButton#BtnNav {{ background: transparent; color: {TEXT}; border: 2px solid transparent; border-radius: 5px; text-align: left; padding: 4px 6px; }}
+QPushButton#BtnNav:hover {{ border-color: {BORDER}; background: transparent; }}
+QPushButton#BtnNav:checked {{ background: {INK}; border-color: {INK}; }}
+
 QPushButton#IngredientPicker {{ text-align: left; font-size: 13px; }}
-QPushButton#IngredientPicker[hasSelection="true"] {{ border-color: {PRIMARY}; font-weight: 600; }}
+QPushButton#IngredientPicker[hasSelection="true"] {{ background: {MINT}; font-weight: 800; }}
 QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {{
-    background: {SURFACE}; alternate-background-color: #FAFBFC; color: {TEXT};
-    border: 1px solid {BORDER}; border-radius: 8px; gridline-color: {BORDER};
-    selection-background-color: #EAF0FF; selection-color: {TEXT}; outline: none;
+    background: {INPUT}; alternate-background-color: {BACKGROUND}; color: {TEXT};
+    border: 1px solid {BORDER}; border-radius: 5px; gridline-color: {BORDER};
+    selection-background-color: {PRIMARY}; selection-color: {INK}; outline: none;
 }}
 QTableWidget::item, QTableView::item, QTreeWidget::item, QListWidget::item {{ padding: 7px 9px; }}
-QHeaderView::section {{ background: #F8FAFC; color: {MUTED}; font-size: 12px; font-weight: 700; padding: 9px 8px; border: none; border-bottom: 1px solid {BORDER}; }}
+QHeaderView::section {{ background: {SIDEBAR}; color: {TEXT}; font-family: Consolas, "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; padding: 9px 8px; border: none; border-bottom: 2px solid {INK}; }}
 QCheckBox, QRadioButton {{ color: {TEXT}; spacing: 8px; }}
-QProgressBar {{ background: {DISABLED_BG}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 6px; text-align: center; min-height: 14px; }}
-QProgressBar::chunk {{ background: {PRIMARY}; border-radius: 5px; }}
+QProgressBar {{ background: {INPUT}; color: {TEXT}; border: 2px solid {INK}; border-radius: 5px; text-align: center; min-height: 14px; }}
+QProgressBar::chunk {{ background: {GREEN}; border-radius: 3px; }}
 QTabWidget::pane {{ background: {BACKGROUND}; border: none; }}
 QTabBar::tab {{ background: {SURFACE}; color: {MUTED}; padding: 8px 12px; border: none; border-bottom: 2px solid transparent; }}
-QTabBar::tab:selected {{ color: {PRIMARY}; border-bottom-color: {PRIMARY}; }}
-QMenuBar, QMenu {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {BORDER}; }}
-QMenu::item:selected {{ background: #EAF0FF; color: {TEXT}; }}
-QToolTip {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {CONTROL_BORDER}; padding: 5px; }}
+QTabBar::tab:selected {{ color: {TEXT}; border-bottom-color: {PRIMARY}; font-weight: 800; }}
+QMenuBar, QMenu {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; }}
+QMenu::item:selected {{ background: {PRIMARY}; color: {INK}; }}
+QToolTip {{ background: {SURFACE}; color: {TEXT}; border: 2px solid {INK}; border-radius: 4px; padding: 5px; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollBar:vertical {{ background: transparent; width: 11px; margin: 2px; }}
 QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 2px; }}
-QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{ background: #B9C2D0; border-radius: 5px; min-height: 32px; min-width: 32px; }}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{ background: {BORDER}; border-radius: 5px; min-height: 32px; min-width: 32px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
-QStatusBar {{ background: {SURFACE}; color: {MUTED}; border-top: 1px solid {BORDER}; }}
+QStatusBar {{ background: {SIDEBAR}; color: {MUTED}; border-top: 2px solid {INK}; font-family: Consolas, "IBM Plex Mono", monospace; font-size: 12px; }}
 QMessageBox {{ background: {SURFACE}; color: {TEXT}; }}
 """
 
@@ -153,8 +179,22 @@ def apply_studio_theme(root: QWidget) -> None:
     no_wrap = {"NavTitle", "NavSubtitle", "StatusBadge", "StepBadge",
                "BrandName", "BrandSub", "MetricTitle", "MetricValue",
                "SectionTitle", "PageTitle", "PageTitleSmall", "FieldLabel", "QueueSubtitle"}
+    shadow_names = {
+        "Card", "KpiCard", "StepConnect", "StepVideos", "StepPlan",
+        "SchedulePanel", "Primary", "BtnSuccess", "BtnTeal", "BtnWarning",
+        "StatusBadge", "StepBadge", "BrandLogo",
+    }
     for widget in root.findChildren(QWidget):
-        widget.setGraphicsEffect(None)
+        # GumballZ Kit hard shadow: box-shadow: 2px 2px 0 var(--ink).
+        # Qt QSS has no box-shadow, so use a zero-blur drop shadow effect.
+        if widget.objectName() in shadow_names:
+            shadow = QGraphicsDropShadowEffect(widget)
+            shadow.setOffset(2, 2)
+            shadow.setBlurRadius(0)
+            shadow.setColor(QColor(INK))
+            widget.setGraphicsEffect(shadow)
+        else:
+            widget.setGraphicsEffect(None)
         if widget.styleSheet():
             widget.setStyleSheet("")
         # Long labels/inputs/tables must shrink to the window instead of
@@ -176,6 +216,15 @@ def apply_studio_theme(root: QWidget) -> None:
                 QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding
             )
     root.setStyleSheet(STUDIO_STYLESHEET)
+    for widget in root.findChildren(QPushButton):
+        if widget.objectName() != "BtnNav":
+            continue
+        active = widget.isChecked()
+        for label in widget.findChildren(QLabel):
+            if label.objectName() == "NavTitle":
+                label.setStyleSheet(f"color: {BACKGROUND if active else TEXT};")
+            elif label.objectName() == "NavSubtitle":
+                label.setStyleSheet(f"color: {MINT if active else MUTED};")
 
 
 def make_badge(text: str, color: str = "slate") -> QLabel:

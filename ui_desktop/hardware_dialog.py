@@ -75,7 +75,7 @@ class HardwareReadinessDialog(QDialog):
             f"<span style='color:#4B5565;'>Vi xử lý:</span> <b style='color:#16181D;'>{self.report.cpu_threads} luồng</b> &nbsp;•&nbsp; "
             f"<span style='color:#4B5565;'>Bộ nhớ RAM:</span> <b style='color:#16181D;'>{self.report.ram_total_gb:.1f} GB</b> &nbsp;•&nbsp; "
             f"<span style='color:#4B5565;'>Ổ cứng trống:</span> <b style='color:#16181D;'>{self.report.disk_free_gb:.1f} GB</b><br>"
-            f"<span style='color:#4B5565;'>Card đồ họa:</span> <b style='color:#1D4ED8;'>{self.report.gpu_name}</b> "
+            f"<span style='color:#4B5565;'>Card đồ họa:</span> <b style='color:#0649B8;'>{self.report.gpu_name}</b> "
             f"({f'{self.report.vram_mb} MB bộ nhớ rời' if self.report.vram_mb else 'Đồ họa tích hợp'}) &nbsp;•&nbsp; "
             f"<span style='color:#4B5565;'>Mã hóa phần cứng:</span> <b style='color:#15803D;'>{'CÓ (NVIDIA)' if self.report.has_nvenc else 'KHÔNG (Dùng CPU)'}</b> &nbsp;•&nbsp; "
             f"<span style='color:#4B5565;'>Tăng tốc đồ họa Vulkan:</span> <b style='color:#15803D;'>{'CÓ' if self.report.has_vulkan else 'KHÔNG'}</b>"

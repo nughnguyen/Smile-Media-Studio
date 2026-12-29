@@ -283,7 +283,7 @@ class SkillHubDialog(QDialog):
         btn_apply = icon_btn("Áp Dụng Sang Xưởng Tạo Video", "wand", variant="primary")
         btn_apply.setMinimumHeight(38)
         btn_apply.clicked.connect(self._apply_catalog_to_studio)
-        btn_run_now = icon_btn("Đẩy Hàng Đợi & Tạo Video Ngay", "play", variant="success", icon_color="#FFFFFF")
+        btn_run_now = icon_btn("Đẩy Hàng Đợi & Tạo Video Ngay", "play", variant="success", icon_color="#24233E")
         btn_run_now.setMinimumHeight(38)
         btn_run_now.clicked.connect(self._enqueue_catalog_now)
         act.addWidget(btn_apply, 1)
@@ -318,7 +318,7 @@ class SkillHubDialog(QDialog):
         sk = self._filtered_skills[row]
         self.cat_skill_title.setText(sk.title_vi)
         self.cat_skill_meta.setText(
-            f"<span style='color:#1D4ED8;'><b>Nguồn mã nguồn:</b> {sk.source_repo}</span><br>"
+            f"<span style='color:#0649B8;'><b>Nguồn mã nguồn:</b> {sk.source_repo}</span><br>"
             f"<span style='color:#4B5565;'>{sk.summary_vi}</span>"
         )
         d_idx = self.cat_dir_combo.findData(sk.default_director_id)
@@ -457,7 +457,7 @@ class SkillHubDialog(QDialog):
         d_act = QHBoxLayout()
         b_use = icon_btn("Đưa Sang Xưởng Tạo Video", "wand", variant="teal", icon_color="#4B5565")
         b_use.clicked.connect(self._apply_doctor_to_studio)
-        b_go = icon_btn("Tạo Video Ngay", "play", variant="success", icon_color="#FFFFFF")
+        b_go = icon_btn("Tạo Video Ngay", "play", variant="success", icon_color="#24233E")
         b_go.clicked.connect(self._enqueue_doctor_now)
         d_act.addWidget(b_use, 1)
         d_act.addWidget(b_go, 1)
@@ -525,7 +525,7 @@ class SkillHubDialog(QDialog):
         btn_pick_v.clicked.connect(self._pick_reverse_video)
         self.rev_subj_edit = QLineEdit()
         self.rev_subj_edit.setPlaceholderText("Chủ thể thay thế (VD: @chubandau cầm #sanpham trong $boicanh — bỏ trống nếu giữ chung)")
-        self.btn_run_rev = icon_btn("Mổ Xẻ Cắt Cảnh && Bóc Tách Prompt", "sparkles", variant="success", icon_color="#FFFFFF")
+        self.btn_run_rev = icon_btn("Mổ Xẻ Cắt Cảnh && Bóc Tách Prompt", "sparkles", variant="success", icon_color="#24233E")
         self.btn_run_rev.clicked.connect(self._start_reverse_analysis)
         r1.addWidget(self.rev_path_edit, 2)
         r1.addWidget(btn_pick_v)
@@ -583,7 +583,7 @@ class SkillHubDialog(QDialog):
             "Clone Nhịp Quay Bằng @Nhân Vật Của Tôi (Đẩy Hàng Đợi)",
             "play",
             variant="success",
-            icon_color="#FFFFFF",
+            icon_color="#24233E",
         )
         self.btn_clone_t2v.setEnabled(False)
         self.btn_clone_t2v.clicked.connect(lambda: self._clone_reverse_shots(use_keyframes=False))
@@ -770,7 +770,7 @@ class SkillHubDialog(QDialog):
             if self.on_apply_prompt
             else None
         )
-        b_fpv_run = icon_btn("Tạo Video FPV Ngay", "play", variant="success", icon_color="#FFFFFF")
+        b_fpv_run = icon_btn("Tạo Video FPV Ngay", "play", variant="success", icon_color="#24233E")
         b_fpv_run.clicked.connect(self._enqueue_fpv_now)
         f_act.addWidget(b_fpv_apply, 1)
         f_act.addWidget(b_fpv_run, 1)

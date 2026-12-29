@@ -243,7 +243,7 @@ class AccountsTab(QWidget):
         kpi_row = QGridLayout()
         kpi_row.setHorizontalSpacing(12)
         kpi_row.setVerticalSpacing(12)
-        self.card_total = StatMetricCard("Tổng tài khoản", "users", "#1D4ED8")
+        self.card_total = StatMetricCard("Tổng tài khoản", "users", "#0649B8")
         self.card_ready = StatMetricCard("Sẵn sàng chạy", "check", "#15803D")
         self.card_busy = StatMetricCard("Đang tạo video", "play", "#60A5FA")
         self.card_fault = StatMetricCard("Hết hạn mức / lỗi", "alert", "#92400E")
@@ -315,7 +315,7 @@ class AccountsTab(QWidget):
 
         imp_btn = icon_btn("Nhập tài khoản", "plus", variant="primary")
         imp_btn.clicked.connect(self._open_import)
-        keep_btn = icon_btn("Nuôi Phiên Dàn", "shield", variant="success", icon_color="#FFFFFF")
+        keep_btn = icon_btn("Nuôi Phiên Dàn", "shield", variant="success", icon_color="#24233E")
         keep_btn.setToolTip(
             "Gia hạn ngầm hatch_sess (+30 ngày), One-Tap (+90 ngày) và đánh thức máy ảo Muse không tốn hạn mức"
         )

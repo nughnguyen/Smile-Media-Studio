@@ -261,7 +261,7 @@ class MainWindow(QMainWindow):
         check_ip_btn.setToolTip("Xác thực lại kết nối VPN ngoài Việt Nam")
         check_ip_btn.clicked.connect(self._verify_ip_now)
 
-        self.sched_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#FFFFFF")
+        self.sched_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#24233E")
         self.sched_btn.setMinimumHeight(40)
         self.sched_btn.setToolTip("Chạy hoặc tạm dừng hàng đợi tạo video")
         self.sched_btn.clicked.connect(self._toggle_scheduler)

@@ -297,7 +297,7 @@ class GalleryTab(QWidget):
         merge_btn = icon_btn("Ghép video master", "film", variant="primary")
         merge_btn.clicked.connect(self._merge_project)
 
-        shorts_btn = icon_btn("Cắt 3 Shorts dọc", "sparkles", variant="success", icon_color="#FFFFFF")
+        shorts_btn = icon_btn("Cắt 3 Shorts dọc", "sparkles", variant="success", icon_color="#24233E")
         shorts_btn.setToolTip("Tự động cắt tối đa 3 video Shorts dọc 1080x1920 kèm tiêu đề Hook & phụ đề nổi (chuẩn MoonReel)")
         shorts_btn.clicked.connect(self._export_three_shorts)
 

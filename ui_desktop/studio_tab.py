@@ -388,7 +388,7 @@ class StudioTab(QWidget):
         ptl.addWidget(self.t2v_prompt_area, 1)
 
         t2v_act = QHBoxLayout()
-        btn_t2v_now = icon_btn("Tạo Video Ngay", "play", variant="success", icon_color="#FFFFFF")
+        btn_t2v_now = icon_btn("Tạo Video Ngay", "play", variant="success", icon_color="#24233E")
         btn_t2v_now.setMinimumHeight(36)
         btn_t2v_now.clicked.connect(lambda: self._enqueue_t2v_prompts(start_now=True))
         btn_t2v_queue = icon_btn("Thêm Hàng Đợi", "plus", variant="primary")
@@ -505,7 +505,7 @@ class StudioTab(QWidget):
         pil.addWidget(self.i2v_prompt_area, 1)
 
         i2v_act = QHBoxLayout()
-        btn_i2v_now = icon_btn("Tạo Video Từ Ảnh Ngay", "play", variant="success", icon_color="#FFFFFF")
+        btn_i2v_now = icon_btn("Tạo Video Từ Ảnh Ngay", "play", variant="success", icon_color="#24233E")
         btn_i2v_now.setMinimumHeight(36)
         btn_i2v_now.clicked.connect(lambda: self._enqueue_i2v_jobs(start_now=True))
         btn_i2v_queue = icon_btn("Thêm Hàng Đợi", "plus", variant="primary")
@@ -605,7 +605,7 @@ class StudioTab(QWidget):
         self.filter_combo.addItem(ALL_PROJECTS_LABEL)
         self.filter_combo.currentTextChanged.connect(lambda _t: self.refresh_queue(force=True))
 
-        self.q_run_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#FFFFFF")
+        self.q_run_btn = icon_btn("Chạy hàng đợi", "play", variant="primary", icon_color="#24233E")
         self.q_run_btn.clicked.connect(self._toggle_queue_execution)
 
         retry_all_btn = icon_btn("Chạy lại lỗi", "refresh", variant="secondary", icon_color="#4B5565")
@@ -643,7 +643,7 @@ class StudioTab(QWidget):
         obl.setContentsMargins(11, 7, 11, 7)
         obl.setSpacing(8)
         out_ic = QLabel()
-        out_ic.setPixmap(svg_pixmap("folder", "#1D4ED8", 16))
+        out_ic.setPixmap(svg_pixmap("folder", "#0649B8", 16))
         self.out_dir_lbl = QLabel("")
         self.out_dir_lbl.setTextFormat(Qt.TextFormat.RichText)
         self.out_dir_lbl.setWordWrap(True)
@@ -1550,7 +1550,7 @@ class StudioTab(QWidget):
             self.q_state_banner.setVisible(True)
         elif running_cnt > 0:
             self.q_state_lbl.setText(
-                f"<b style='color:#1D4ED8;'>⚡ Đang tạo song song {running_cnt} cảnh trên {distinct_accs} tài khoản riêng biệt</b> "
+                f"<b style='color:#0649B8;'>⚡ Đang tạo song song {running_cnt} cảnh trên {distinct_accs} tài khoản riêng biệt</b> "
                 f"(tối đa {cfg_conc} acc cùng lúc • còn {queued_cnt} cảnh chờ • ~45–110 giây/đợt)..."
             )
             self.q_state_banner.setVisible(True)
@@ -1564,7 +1564,7 @@ class StudioTab(QWidget):
             shown = shown[:18] + "…" + shown[-24:]
         self.out_dir_lbl.setText(
             f"<span style='color:#4B5565;'>Nơi lưu video:</span> "
-            f"<b style='color:#1D4ED8;'>{shown}</b>"
+            f"<b style='color:#0649B8;'>{shown}</b>"
         )
         self.out_dir_lbl.setToolTip(str(target))
 
@@ -1776,7 +1776,7 @@ class StudioTab(QWidget):
             al.setSpacing(4)
 
             if has_file and j.output_path:
-                btn_play = icon_btn("Xem", "play", variant="success", icon_color="#FFFFFF")
+                btn_play = icon_btn("Xem", "play", variant="success", icon_color="#24233E")
                 btn_play.setToolTip(f"Xem trực tiếp video ngay trong phần mềm\n({j.output_path})")
                 btn_play.clicked.connect(
                     lambda _c=False, vp=j.output_path, pn=j.project_name, sc=j.scene_order: self._preview_job_inline(
