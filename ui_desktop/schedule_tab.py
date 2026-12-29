@@ -616,27 +616,27 @@ class ScheduleTab(QWidget):
             name_item.setToolTip(account.display_name)
             self.accounts_table.setItem(row, 0, name_item)
             self.accounts_table.setItem(row, 1, QTableWidgetItem(platform_names.get(account.platform, account.platform)))
-            login_text = "Token API" if account.auth_mode == "official_api" else "Cookie Chrome"
+            login_text = "Token API" if account.auth_mode == "official_api" else "Cookie"
             self.accounts_table.setItem(row, 2, QTableWidgetItem(login_text))
             act = QWidget()
             act_lay = QHBoxLayout(act)
-            act_lay.setContentsMargins(4, 3, 4, 3)
+            act_lay.setContentsMargins(4, 2, 4, 2)
             act_lay.setSpacing(5)
             if account.profile_dir:
                 open_btn = QPushButton("Chrome")
-                open_btn.setMinimumHeight(30)
+                open_btn.setFixedHeight(32)
                 open_btn.setMinimumWidth(0)
                 open_btn.setToolTip("Mở hồ sơ Chrome của tài khoản này")
                 open_btn.clicked.connect(lambda _c=False, aid=account.id: self._open_profile_of(aid))
                 act_lay.addWidget(open_btn, 1)
             del_btn = QPushButton("Xóa")
             del_btn.setObjectName("BtnDanger")
-            del_btn.setMinimumHeight(30)
+            del_btn.setFixedHeight(32)
             del_btn.setMinimumWidth(0)
             del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
             act_lay.addWidget(del_btn, 1)
             self.accounts_table.setCellWidget(row, 3, act)
-            self.accounts_table.setRowHeight(row, 40)
+            self.accounts_table.setRowHeight(row, 48)
 
         self.schedule_table.setRowCount(len(self.posts))
         media_by_id = {item.id: item for item in self.media}
