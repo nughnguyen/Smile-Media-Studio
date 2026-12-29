@@ -981,24 +981,36 @@ class ScheduleTab(QWidget):
             self.muse_caption_button.setEnabled(True)
             self.muse_caption_button.setText("Muse gợi ý caption + giờ")
             try:
+                # Each clip keeps its own Muse caption (never one shared
+                # caption for many clips), for every ticked account.
+                seen_captions: set[str] = set()
+                for suggestion in suggestions:
+                    caption_text = str(suggestion.get("caption", "")).strip()
+                    if caption_text in seen_captions:
+                        caption_text = f"{caption_text} ✨"
+                    seen_captions.add(caption_text)
+                    suggestion["caption"] = caption_text
                 existing_post_ids = {post.id for post in self.posts if post.id is not None}
-                created, skipped = self.service.schedule_suggestions(
-                    suggestions, int(account_id),
-                    privacy=str(self.privacy_combo.currentData() or "only_you"),
-                )
-                if suggestions:
-                    self.caption.setPlainText(str(suggestions[0].get("caption", "")))
+                account_ids = self._checked_account_ids() or [int(account_id)]
+                created = skipped = 0
+                for aid in account_ids:
+                    c, s = self.service.schedule_suggestions(
+                        suggestions, int(aid),
+                        privacy=str(self.privacy_combo.currentData() or "only_you"),
+                    )
+                    created += c
+                    skipped += s
                 self.refresh_data()
                 media_ids = {int(item["media_id"]) for item in suggestions}
                 post_ids = [
                     post.id for post in self.posts
-                    if post.id is not None and post.account_id == int(account_id)
+                    if post.id is not None and post.account_id in account_ids
                     and post.id not in existing_post_ids and post.media_id in media_ids and post.status == "planned"
                 ]
                 QMessageBox.information(
                     self, "Đã tạo lịch từ Muse",
-                    f"Đã tạo {created} lịch theo caption và giờ Muse trả về; bỏ qua {skipped} video đã có lịch. "
-                    "App sẽ gửi các lịch mới lên bộ lập lịch của Meta.",
+                    f"Đã tạo {created} lịch, mỗi clip một caption riêng theo giờ Muse gợi ý; "
+                    f"bỏ qua {skipped} lịch đã tồn tại.",
                 )
                 if post_ids:
                     self._send_post_ids(post_ids)
