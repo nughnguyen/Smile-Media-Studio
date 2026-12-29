@@ -595,6 +595,14 @@ class ScheduleTab(QWidget):
             width = table.viewport().width()
             if width <= 0:
                 continue
+            if table is getattr(self, "accounts_table", None):
+                # Action column fixed wide enough for Chrome + Xóa buttons.
+                action = 156
+                rest = max(120, width - action)
+                widths = [int(rest * 0.46), int(rest * 0.30), rest - int(rest * 0.46) - int(rest * 0.30), action]
+                for col, w in enumerate(widths):
+                    table.setColumnWidth(col, w)
+                continue
             for col, ratio in enumerate(ratios):
                 table.setColumnWidth(col, max(36, int(width * ratio)))
 
