@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+import unicodedata
 
 """Browser-automation posting for platforms without a posting API.
 
@@ -86,6 +87,144 @@ async def _wait_upload_ready(page, platform: str, timeout_sec: float = 600.0) ->
     raise RuntimeError("Tải video lên quá lâu, chưa sẵn sàng để đăng.")
 
 
+def _normalize_editor_text(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", text or "").split())
+
+
+def _tiktok_upload_complete(text: str) -> bool:
+    normalized = (text or "").lower().translate({0xFF08: 40, 0xFF09: 41})
+    return "uploaded (" in normalized or "uploaded(" in normalized or "đã tải lên" in normalized
+
+
+async def _tiktok_post_button(page):
+    # Observed on TikTok Studio: the real submit control is the footer button
+    # with this data-e2e. A broad text selector also matches a sidebar control.
+    post = page.locator("button[data-e2e='post_video_button']")
+    if await post.count() == 0:
+        post = page.locator("button:visible:has-text('Đăng')")
+    return post.first if await post.count() else None
+
+
+async def _publish_tiktok(page, path: Path, caption: str) -> None:
+    body = await page.locator("body").inner_text(timeout=10000)
+    if "wasn't saved" in body.lower() and "continue editing" in body.lower():
+        if path.name.lower() not in body.lower():
+            raise RuntimeError("TikTok có bản nháp chưa lưu khác. Đã dừng để không ghi đè bản nháp.")
+        resume = page.get_by_role("button", name="Continue", exact=True)
+        if await resume.count() == 0:
+            raise RuntimeError("Không khôi phục được bản nháp TikTok. Bài chưa được đăng.")
+        await resume.first.click(timeout=5000)
+        await asyncio.sleep(2)
+
+    body = await page.locator("body").inner_text(timeout=10000)
+    if not _tiktok_upload_complete(body) or "something went wrong" in body.lower():
+        inputs = page.locator("input[type='file']")
+        if await inputs.count() == 0:
+            raise RuntimeError("Không tìm thấy ô tải video của TikTok. Bài chưa được đăng.")
+        await inputs.first.set_input_files(str(path), timeout=30000)
+
+    deadline = asyncio.get_running_loop().time() + 60
+    while asyncio.get_running_loop().time() < deadline:
+        body = await page.locator("body").inner_text(timeout=10000)
+        lower = body.lower()
+        if "something went wrong" in lower or "re-upload this file" in lower:
+            raise RuntimeError("TikTok báo tải video lỗi. Bài chưa được đăng; hãy tải lại clip trong hồ sơ Chrome.")
+        post = await _tiktok_post_button(page)
+        if _tiktok_upload_complete(body) and post is not None and await post.is_enabled():
+            break
+        await asyncio.sleep(2)
+    else:
+        screenshot = Path("storage") / "browser_publish_tiktok_upload_timeout.png"
+        try:
+            screenshot.parent.mkdir(parents=True, exist_ok=True)
+            await page.screenshot(path=str(screenshot), full_page=True)
+        except Exception:
+            screenshot = Path("(không chụp được ảnh)")
+        raise RuntimeError(f"TikTok chưa báo tải video hoàn tất sau 60 giây. Bài chưa được đăng. Ảnh chẩn đoán: {screenshot}")
+
+    got_it = page.get_by_role("button", name="Got it", exact=True)
+    if await got_it.count() and await got_it.first.is_visible():
+        await got_it.first.click(timeout=5000)
+        await asyncio.sleep(0.5)
+    dialog = page.get_by_role("dialog")
+    if await dialog.count():
+        try:
+            dialog_text = (await dialog.first.inner_text(timeout=1000)).lower()
+        except Exception:
+            dialog_text = ""
+        if "automatic content checks" in dialog_text:
+            cancel = dialog.first.get_by_role("button", name="Cancel", exact=True)
+            if await cancel.count() and await cancel.first.is_visible():
+                await cancel.first.click(timeout=5000)
+
+    editor = page.locator("div.public-DraftEditor-content[contenteditable='true']")
+    if await editor.count() == 0:
+        editor = page.locator("div[contenteditable='true']")
+    if await editor.count() == 0 or not await editor.first.is_visible():
+        raise RuntimeError("Không tìm thấy ô Description của TikTok. Bài chưa được đăng.")
+    field = editor.first
+    await field.click(timeout=5000)
+    await page.keyboard.press("Control+A")
+    await page.keyboard.press("Backspace")
+    await page.keyboard.insert_text(caption)
+    await asyncio.sleep(0.5)
+    actual_caption = await field.text_content() or ""
+    if _normalize_editor_text(actual_caption) != _normalize_editor_text(caption):
+        raise RuntimeError("Caption trong ô Description không khớp caption lịch. Bài chưa được đăng.")
+
+    privacy_label = page.get_by_text("Who can see this post", exact=True)
+    if await privacy_label.count() == 0:
+        raise RuntimeError("Không tìm thấy mục quyền xem của TikTok. Bài chưa được đăng.")
+    body = await page.locator("body").inner_text(timeout=10000)
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    try:
+        privacy_index = lines.index("Who can see this post")
+    except ValueError as exc:
+        raise RuntimeError("Không đọc được mục quyền xem của TikTok. Bài chưa được đăng.") from exc
+    current_visibility = lines[privacy_index + 1] if privacy_index + 1 < len(lines) else ""
+    if current_visibility != "Only you":
+        current = page.get_by_text(current_visibility, exact=True)
+        if current_visibility not in {"Everyone", "Friends"} or await current.count() == 0:
+            raise RuntimeError("Không nhận diện được quyền xem hiện tại của TikTok. Bài chưa được đăng.")
+        await current.first.click(timeout=5000)
+        private_option = page.get_by_text("Only you", exact=True)
+        if await private_option.count() == 0:
+            raise RuntimeError("TikTok không đưa ra lựa chọn Only you. Bài chưa được đăng.")
+        await private_option.first.click(timeout=5000)
+        await asyncio.sleep(0.5)
+        body = await page.locator("body").inner_text(timeout=10000)
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        privacy_index = lines.index("Who can see this post") if "Who can see this post" in lines else -1
+        current_visibility = lines[privacy_index + 1] if privacy_index >= 0 and privacy_index + 1 < len(lines) else ""
+    if current_visibility != "Only you":
+        raise RuntimeError("Không xác minh được Only you trên TikTok. Bài chưa được đăng.")
+
+    post = await _tiktok_post_button(page)
+    if post is None or not await post.is_enabled():
+        raise RuntimeError("Nút Post của TikTok chưa bật. Bài chưa được đăng.")
+    await post.click(timeout=10000)
+    deadline = asyncio.get_running_loop().time() + 45
+    while asyncio.get_running_loop().time() < deadline:
+        body = (await page.locator("body").inner_text(timeout=10000)).lower()
+        if any(marker in body for marker in (
+            "your video is being uploaded", "video is being processed", "post uploaded",
+            "video posted", "đang tải video", "đã đăng", "đang xử lý video",
+        )):
+            return
+        if "something went wrong" in body:
+            raise RuntimeError("TikTok báo lỗi sau khi bấm Post. Không tự thử lại để tránh đăng trùng.")
+        if "/tiktokstudio/upload" not in page.url:
+            return
+        await asyncio.sleep(1)
+    screenshot = Path("storage") / "browser_publish_tiktok_post_unconfirmed.png"
+    try:
+        screenshot.parent.mkdir(parents=True, exist_ok=True)
+        await page.screenshot(path=str(screenshot), full_page=True)
+    except Exception:
+        screenshot = Path("(không chụp được ảnh)")
+    raise RuntimeError(f"Đã bấm Post nhưng TikTok không xác nhận kết quả. Không tự thử lại để tránh đăng trùng. Ảnh chẩn đoán: {screenshot}")
+
+
 async def publish_via_browser(
     platform: str,
     profile_dir: str | Path,
@@ -118,6 +257,10 @@ async def publish_via_browser(
             await asyncio.sleep(3)
             if "/login" in page.url:
                 raise RuntimeError("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại tài khoản này trong app.")
+
+            if platform == "tiktok":
+                await _publish_tiktok(page, path, caption)
+                return "browser:tiktok:posted"
 
             if platform == "instagram":
                 await _click_first(page, [
