@@ -85,6 +85,10 @@ class ScheduleTab(QWidget):
         self._vpn_timer = QTimer(self)
         self._vpn_timer.timeout.connect(self._refresh_vpn_notice)
         self._vpn_timer.start(5000)
+        self._publishing_browser = False
+        self._due_timer = QTimer(self)
+        self._due_timer.timeout.connect(self._publish_due_browser_posts)
+        self._due_timer.start(30000)
 
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setChildrenCollapsible(False)
@@ -502,7 +506,7 @@ class ScheduleTab(QWidget):
         self.account_combo.clear()
         for account in self.accounts:
             platform = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân", "instagram": "Instagram", "tiktok": "TikTok", "x": "X"}.get(account.platform, account.platform)
-            mode = "API" if account.auth_mode == "official_api" else "Chrome · chỉ phiên"
+            mode = "API" if account.auth_mode == "official_api" else "Chrome tự đăng"
             self.account_combo.addItem(f"{account.display_name} — {platform} ({mode})", account.id)
         index = self.account_combo.findData(selected_id)
         if index >= 0:
@@ -739,14 +743,6 @@ class ScheduleTab(QWidget):
         if account_id is None:
             QMessageBox.warning(self, "Chưa chọn tài khoản", "Kết nối và chọn tài khoản đích trước khi tạo lịch.")
             return
-        target = next((item for item in self.accounts if item.id == account_id), None)
-        if target is None or target.platform != "facebook_page" or target.auth_mode != "official_api":
-            QMessageBox.information(
-                self, "Kênh này chưa tự đăng được",
-                "Muse có thể phân tích clip, nhưng app hiện chỉ gửi lịch tự động qua API Fanpage đã kết nối. "
-                "TikTok, Instagram, X và Facebook cá nhân mới lưu hồ sơ Chrome; chưa có quyền/API đăng bài trong app.",
-            )
-            return
         if not selected_ids:
             QMessageBox.warning(self, "Chưa chọn video", "Chọn ít nhất một video để gửi Muse phân tích.")
             return
@@ -815,6 +811,40 @@ class ScheduleTab(QWidget):
             ),
         )
 
+    def _publish_due_browser_posts(self) -> None:
+        if self._publishing_browser:
+            return
+        try:
+            due_ids = self.service.due_browser_posts()
+        except Exception:
+            return
+        if not due_ids:
+            return
+        self._publishing_browser = True
+        self.notify(f"Đến giờ đăng {len(due_ids)} bài — đang mở Chrome tự đăng song song…")
+        semaphore = asyncio.Semaphore(4)
+
+        async def one(post_id):
+            async with semaphore:
+                try:
+                    await self.service.publish_scheduled_browser(post_id, locate_chrome())
+                    return True
+                except Exception:
+                    return False
+
+        async def work():
+            return list(await asyncio.gather(*(one(post_id) for post_id in due_ids)))
+
+        def done(results):
+            self._publishing_browser = False
+            self.refresh_data()
+            self.notify(f"Đăng tự động xong {sum(results)}/{len(results)} bài đến giờ.")
+
+        self.runner.submit(
+            work(), on_success=done,
+            on_error=lambda _exc: setattr(self, "_publishing_browser", False),
+        )
+
     def _send_selected(self) -> None:
         self._send_post_ids(self._selected_post_ids())
 
@@ -834,21 +864,36 @@ class ScheduleTab(QWidget):
         self.send_button.setEnabled(False)
         self.send_all_button.setEnabled(False)
 
+        accounts_by_id = {item.id: item for item in self.accounts}
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc)
+        semaphore = asyncio.Semaphore(4)
+
+        async def one(post_id):
+            post = posts_by_id[post_id]
+            account = accounts_by_id.get(post.account_id)
+            try:
+                if account is not None and account.platform != "facebook_page":
+                    if post.scheduled_at > now:
+                        return (post_id, True, "Đã hẹn giờ — app sẽ tự mở Chrome đăng đúng giờ (giữ app đang chạy).")
+                    async with semaphore:
+                        result = await self.service.publish_scheduled_browser(post_id, locate_chrome())
+                    return (post_id, True, result)
+                result = await asyncio.to_thread(self.service.publish_scheduled, post_id)
+                return (post_id, True, result)
+            except Exception as exc:
+                return (post_id, False, str(exc))
+
         async def work():
-            results = []
-            for post_id in ids:
-                try:
-                    result = await asyncio.to_thread(self.service.publish_scheduled, post_id)
-                    results.append((post_id, True, result))
-                except Exception as exc:
-                    results.append((post_id, False, str(exc)))
-            return results
+            # Nhiều tài khoản chạy song song, mỗi tài khoản một cửa sổ Chrome riêng.
+            return list(await asyncio.gather(*(one(post_id) for post_id in ids)))
 
         def done(results):
             self.refresh_data()
             success = sum(1 for _, ok, _ in results if ok)
             errors = [message for _, ok, message in results if not ok]
-            text = f"Meta đã nhận {success}/{len(results)} lịch."
+            text = f"Đã xử lý {success}/{len(results)} lịch."
             if errors:
                 text += "\n\n" + "\n".join(errors[:3])
             QMessageBox.information(self, "Kết quả gửi lịch", text)

@@ -236,7 +236,7 @@ class PublishingService:
             account = session.get(PublisherAccount, account_id)
             if account is None:
                 raise ValueError("Chọn một tài khoản đã kết nối.")
-            if account.platform != "facebook_page":
+            if account.platform not in {"facebook_page", "tiktok", "instagram", "x", "facebook_personal"}:
                 raise ValueError("Kênh này chưa có publisher đã được cấu hình.")
             existing = set(session.exec(select(ScheduledPost.media_id).where(ScheduledPost.account_id == account_id)).all())
             new_ids = [item for item in ids if item not in existing]
@@ -262,8 +262,7 @@ class PublishingService:
             account = session.get(PublisherAccount, account_id)
             if account is None:
                 raise ValueError("Chọn một tài khoản đã kết nối.")
-            if account.platform != "facebook_page":
-                raise ValueError("Tự đăng hiện chỉ hỗ trợ Facebook Fanpage đã kết nối bằng Page token.")
+
             seen_ids: set[int] = set()
             to_create: list[tuple[MediaAsset, str, datetime]] = []
             skipped = 0
@@ -343,7 +342,7 @@ class PublishingService:
         try:
             platform, page_id, encrypted_token = account_data
             if platform != "facebook_page":
-                raise ValueError("Kênh này chưa có publisher đã được cấu hình.")
+                raise ValueError("Kênh này đăng bằng trình duyệt, dùng publish_scheduled_browser.")
             token = self.crypto.decrypt(encrypted_token) or ""
             def record_remote_id(remote_id: str) -> None:
                 with self.db.session() as session:
@@ -370,4 +369,58 @@ class PublishingService:
                     session.commit()
             raise
 
+    def due_browser_posts(self) -> list[int]:
+        """Planned posts on browser platforms whose time has come."""
+        now = datetime.now(timezone.utc)
+        with self.db.session() as session:
+            posts = session.exec(
+                select(ScheduledPost).where(
+                    ScheduledPost.status == "planned",
+                    ScheduledPost.scheduled_at <= now,
+                )
+            ).all()
+            result = []
+            for post in posts:
+                account = session.get(PublisherAccount, post.account_id)
+                if account is not None and account.platform != "facebook_page" and post.id is not None:
+                    result.append(post.id)
+            return result
 
+    async def publish_scheduled_browser(self, post_id: int, chrome_executable=None) -> str:
+        from engine.browser_publisher import publish_via_browser
+
+        with self.db.session() as session:
+            post = session.get(ScheduledPost, post_id)
+            if post is None:
+                raise ValueError("Không tìm thấy bài đăng.")
+            if post.status != "planned":
+                raise ValueError("Chỉ gửi được bài đang chờ.")
+            asset = session.get(MediaAsset, post.media_id)
+            account = session.get(PublisherAccount, post.account_id)
+            if asset is None or account is None:
+                raise ValueError("Video hoặc tài khoản đã bị xóa.")
+            if not account.profile_dir:
+                raise ValueError("Tài khoản chưa có hồ sơ Chrome đã đăng nhập.")
+            post.status = "uploading"
+            session.add(post)
+            session.commit()
+            platform, profile_dir, caption, path = (
+                account.platform, account.profile_dir, post.caption, Path(asset.file_path),
+            )
+        try:
+            remote_id = await publish_via_browser(platform, profile_dir, chrome_executable, path, caption)
+            with self.db.session() as session:
+                post = session.get(ScheduledPost, post_id)
+                if post:
+                    post.status, post.remote_id, post.error = "published", remote_id, None
+                    session.add(post)
+                    session.commit()
+            return remote_id
+        except Exception as exc:
+            with self.db.session() as session:
+                post = session.get(ScheduledPost, post_id)
+                if post:
+                    post.status, post.error = "failed", str(exc)[:500]
+                    session.add(post)
+                    session.commit()
+            raise
