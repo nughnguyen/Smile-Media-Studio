@@ -62,7 +62,7 @@ class ScheduleTab(QWidget):
         hero_layout.setSpacing(2)
         title = QLabel("Lên lịch đăng")
         title.setObjectName("PageTitleSmall")
-        subtitle = QLabel("Nhập video, chia ngày đăng và gửi lịch lên Fanpage.")
+        subtitle = QLabel("Thêm tài khoản mạng xã hội, chọn video, chia lịch và để app tự đăng đúng giờ.")
         subtitle.setObjectName("PageSubtitle")
         subtitle.setWordWrap(True)
         hero_layout.addWidget(title)
@@ -171,27 +171,69 @@ class ScheduleTab(QWidget):
         return layout
 
     def _build_connection_step(self) -> None:
-        card, layout = self._card("Kết nối Fanpage", "Bước 1", "StepConnect")
+        card, layout = self._card("Tài khoản mạng xã hội", "Bước 1", "StepConnect")
         self.connection_card = card
-        info = QLabel(
-            "Dùng Page access token của bạn với quyền pages_manage_posts, "
-            "pages_read_engagement và pages_show_list. Token được mã hóa cục bộ."
-        )
+        info = QLabel("Chọn nền tảng rồi đăng nhập một lần — app tự lưu phiên đăng nhập (cookie/token) mã hóa trên máy.")
         info.setObjectName("PageSubtitle")
         info.setWordWrap(True)
-        info.setToolTip(info.text())
-        info.setText("Page access token được mã hóa cục bộ.")
         layout.addWidget(info)
+
+        self.platform_combo = QComboBox()
+        for label, key in (("TikTok", "tiktok"), ("Facebook", "facebook"),
+                           ("Instagram", "instagram"), ("X", "x")):
+            self.platform_combo.addItem(label, key)
+        self.platform_combo.currentIndexChanged.connect(self._sync_platform_form)
+        layout.addLayout(self._field("Nền tảng", self.platform_combo))
+
+        # Facebook sub-choice: personal profile or Fanpage
+        self.fb_kind_frame = QFrame()
+        self.fb_kind_frame.setObjectName("Segmented")
+        fb_row = QHBoxLayout(self.fb_kind_frame)
+        fb_row.setContentsMargins(4, 4, 4, 4)
+        fb_row.setSpacing(4)
+        self._fb_kind = "facebook_personal"
+        self.fb_kind_buttons = {}
+        for label, key in (("Trang cá nhân", "facebook_personal"), ("Fanpage", "facebook_page")):
+            btn = QPushButton(label)
+            btn.setObjectName("ModeBtn")
+            btn.setCheckable(True)
+            btn.setMinimumHeight(36)
+            btn.setMinimumWidth(0)
+            btn.clicked.connect(lambda _c=False, k=key: self._pick_fb_kind(k))
+            self.fb_kind_buttons[key] = btn
+            fb_row.addWidget(btn, 1)
+        layout.addWidget(self.fb_kind_frame)
+
+        # Chrome login (all platforms except Fanpage API)
+        self.chrome_login_box = QWidget()
+        chrome_lay = QVBoxLayout(self.chrome_login_box)
+        chrome_lay.setContentsMargins(0, 0, 0, 0)
+        chrome_lay.setSpacing(6)
+        self.add_social_button = QPushButton("Mở Chrome để đăng nhập")
+        self.add_social_button.setObjectName("Primary")
+        self.add_social_button.setMinimumHeight(42)
+        self.add_social_button.setToolTip("Mở cửa sổ Chrome riêng để bạn đăng nhập; đăng nhập xong app tự lấy và lưu cookie phiên.")
+        self.add_social_button.clicked.connect(self._add_social_account)
+        chrome_lay.addWidget(self.add_social_button)
+        chrome_note = QLabel("Đăng nhập xong app tự lưu phiên, lần sau không cần đăng nhập lại.")
+        chrome_note.setObjectName("PageSubtitle")
+        chrome_note.setWordWrap(True)
+        chrome_lay.addWidget(chrome_note)
+        layout.addWidget(self.chrome_login_box)
+
+        # Fanpage API form
+        self.fanpage_box = QWidget()
+        fp_lay = QVBoxLayout(self.fanpage_box)
+        fp_lay.setContentsMargins(0, 0, 0, 0)
+        fp_lay.setSpacing(7)
         guide_btn = QPushButton("Hướng dẫn lấy Page ID && token từng bước")
         guide_btn.setObjectName("BtnWarning")
         guide_btn.setMinimumHeight(40)
         guide_btn.clicked.connect(self._open_connect_guide)
-        layout.addWidget(guide_btn)
-
+        fp_lay.addWidget(guide_btn)
         self.page_id = QLineEdit()
         self.page_id.setPlaceholderText("Nhập Page ID")
-        layout.addLayout(self._field("Page ID", self.page_id))
-
+        fp_lay.addLayout(self._field("Page ID", self.page_id))
         token_row = QHBoxLayout()
         token_row.setSpacing(8)
         self.page_token = QLineEdit()
@@ -209,29 +251,54 @@ class ScheduleTab(QWidget):
         token_label.setObjectName("FieldLabel")
         token_field.addWidget(token_label)
         token_field.addLayout(token_row)
-        layout.addLayout(token_field)
-
-        self.connect_button = QPushButton("Xác thực và kết nối")
+        fp_lay.addLayout(token_field)
+        self.connect_button = QPushButton("Xác thực và kết nối Fanpage")
         self.connect_button.setObjectName("Primary")
         self.connect_button.setMinimumHeight(42)
         self.connect_button.clicked.connect(self._connect_page)
-        layout.addWidget(self.connect_button)
-        self.add_social_button = QPushButton("Thêm tài khoản khác bằng Chrome")
-        self.add_social_button.setObjectName("BtnSecondary")
-        self.add_social_button.setMinimumHeight(40)
-        self.add_social_button.setToolTip("Mở một hồ sơ Chrome riêng để bạn tự đăng nhập. Hồ sơ được lưu cục bộ; tính năng đăng tự động phụ thuộc API của từng nền tảng.")
-        self.add_social_button.clicked.connect(self._add_social_account)
-        layout.addWidget(self.add_social_button)
+        fp_lay.addWidget(self.connect_button)
+        layout.addWidget(self.fanpage_box)
 
-        platforms = QLabel("\n".join(
-            f"{item.label}: {'Đã bật' if item.automated_publishing else item.setup}"
-            for item in platform_capabilities()
-        ))
-        platforms.setObjectName("PageSubtitle")
-        platforms.setWordWrap(True)
-        platforms.setToolTip(platforms.text())
-        platforms.setText("Fanpage sẵn sàng khi kết nối; nền tảng khác cần API và cấu hình riêng.")
-        layout.addWidget(platforms)
+        # Saved accounts list
+        acc_title = QLabel("Tài khoản đã lưu")
+        acc_title.setObjectName("FieldLabel")
+        layout.addWidget(acc_title)
+        self.accounts_table = QTableWidget(0, 4)
+        self.accounts_table.setHorizontalHeaderLabels(["Tài khoản", "Nền tảng", "Đăng nhập", "Thao tác"])
+        self.accounts_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.accounts_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.accounts_table.setMinimumHeight(120)
+        header = self.accounts_table.horizontalHeader()
+        header.setSectionResizeMode(0, header.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, header.ResizeMode.Fixed)
+        header.setSectionResizeMode(2, header.ResizeMode.Fixed)
+        self.accounts_table.setColumnWidth(1, 92)
+        self.accounts_table.setColumnWidth(2, 88)
+        header.setSectionResizeMode(3, header.ResizeMode.Fixed)
+        self.accounts_table.setColumnWidth(3, 122)
+        layout.addWidget(self.accounts_table, 1)
+        self._sync_platform_form()
+
+    def _pick_fb_kind(self, key: str) -> None:
+        self._fb_kind = key
+        self._sync_platform_form()
+
+    def _selected_platform(self) -> tuple[str, str]:
+        key = str(self.platform_combo.currentData() or "tiktok")
+        if key == "facebook":
+            return ("Facebook Fanpage", "facebook_page") if self._fb_kind == "facebook_page" else ("Facebook cá nhân", "facebook_personal")
+        return (self.platform_combo.currentText(), key)
+
+    def _sync_platform_form(self) -> None:
+        is_fb = str(self.platform_combo.currentData()) == "facebook"
+        self.fb_kind_frame.setVisible(is_fb)
+        for key, btn in self.fb_kind_buttons.items():
+            btn.setChecked(key == self._fb_kind)
+        is_fanpage = is_fb and self._fb_kind == "facebook_page"
+        self.fanpage_box.setVisible(is_fanpage)
+        self.chrome_login_box.setVisible(not is_fanpage)
+        label, _key = self._selected_platform()
+        self.add_social_button.setText(f"Mở Chrome đăng nhập {label}")
 
     def _open_connect_guide(self) -> None:
         dlg = QDialog(self)
@@ -322,9 +389,19 @@ class ScheduleTab(QWidget):
         self.media_empty.setMinimumHeight(96)
         self.media_stack.addWidget(self.media_empty)
 
-        self.media_table = QTableWidget(0, 4)
-        self.media_table.setHorizontalHeaderLabels(["Chọn", "Video", "Dung lượng", "Đã thêm"])
-        self.media_table.horizontalHeader().setStretchLastSection(True)
+        self.media_table = QTableWidget(0, 7)
+        self.media_table.setHorizontalHeaderLabels(
+            ["Chọn", "STT", "Tên file", "Loại", "Kích thước", "Thời lượng", "Đã thêm"])
+        self.media_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.media_table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        _mh = self.media_table.horizontalHeader()
+        for _col, _mode in ((0, _mh.ResizeMode.Fixed), (1, _mh.ResizeMode.Fixed),
+                            (2, _mh.ResizeMode.Stretch), (3, _mh.ResizeMode.ResizeToContents),
+                            (4, _mh.ResizeMode.ResizeToContents), (5, _mh.ResizeMode.ResizeToContents),
+                            (6, _mh.ResizeMode.ResizeToContents)):
+            _mh.setSectionResizeMode(_col, _mode)
+        self.media_table.setColumnWidth(0, 44)
+        self.media_table.setColumnWidth(1, 40)
         self.media_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.media_table.setMinimumHeight(150)
         self.media_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -337,12 +414,12 @@ class ScheduleTab(QWidget):
         self.planning_card = card
         self.account_combo = QComboBox()
         self.account_combo.setObjectName("FanpageCombo")
-        self.account_combo.setPlaceholderText("Chọn Fanpage")
+        self.account_combo.setPlaceholderText("Chọn tài khoản")
         self.account_combo.setMinimumWidth(0)
         self.account_combo.currentIndexChanged.connect(self._update_privacy_availability)
         account_row = QHBoxLayout()
         account_row.setSpacing(8)
-        account_row.addLayout(self._field("Fanpage", self.account_combo), 1)
+        account_row.addLayout(self._field("Tài khoản đăng", self.account_combo), 1)
         self.disconnect_button = QPushButton("Xóa tài khoản")
         self.disconnect_button.setObjectName("BtnDanger")
         self.disconnect_button.setToolTip("Xóa tài khoản đang chọn ở Bước 3, kèm lịch của tài khoản đó")
@@ -448,16 +525,25 @@ class ScheduleTab(QWidget):
         layout.addLayout(actions)
 
         self.schedule_stack = QStackedWidget()
-        self.schedule_empty = QLabel("Chưa có lịch nào.\nLàm theo 3 bước ở cột bên trái: kết nối Fanpage, chọn video, rồi chia lịch.")
+        self.schedule_empty = QLabel("Chưa có lịch nào.\nLàm theo 3 bước: thêm tài khoản mạng xã hội, chọn video, rồi chia lịch.")
         self.schedule_empty.setObjectName("EmptyState")
         self.schedule_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.schedule_empty.setWordWrap(True)
         self.schedule_empty.setMinimumHeight(130)
         self.schedule_stack.addWidget(self.schedule_empty)
 
-        self.schedule_table = QTableWidget(0, 5)
-        self.schedule_table.setHorizontalHeaderLabels(["Thời gian", "Video", "Fanpage", "Caption", "Trạng thái"])
-        self.schedule_table.horizontalHeader().setStretchLastSection(True)
+        self.schedule_table = QTableWidget(0, 7)
+        self.schedule_table.setHorizontalHeaderLabels(
+            ["STT", "Thời gian", "Video", "Tài khoản", "Nền tảng", "Caption", "Trạng thái"])
+        self.schedule_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.schedule_table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        _sh = self.schedule_table.horizontalHeader()
+        for _col, _mode in ((0, _sh.ResizeMode.Fixed), (1, _sh.ResizeMode.ResizeToContents),
+                            (2, _sh.ResizeMode.Stretch), (3, _sh.ResizeMode.Stretch),
+                            (4, _sh.ResizeMode.ResizeToContents), (5, _sh.ResizeMode.Stretch),
+                            (6, _sh.ResizeMode.ResizeToContents)):
+            _sh.setSectionResizeMode(_col, _mode)
+        self.schedule_table.setColumnWidth(0, 40)
         self.schedule_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.schedule_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.schedule_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -507,6 +593,29 @@ class ScheduleTab(QWidget):
         self.page_token.setEchoMode(QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password)
         self.page_show.setText("Ẩn" if visible else "Hiện")
 
+    @staticmethod
+    def _video_duration(path: str) -> str:
+        cache = getattr(ScheduleTab, "_duration_cache", None)
+        if cache is None:
+            cache = ScheduleTab._duration_cache = {}
+        if path in cache:
+            return cache[path]
+        text = "—"
+        try:
+            import cv2
+
+            cap = cv2.VideoCapture(path)
+            fps = cap.get(cv2.CAP_PROP_FPS) or 0
+            frames = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+            cap.release()
+            if fps > 0 and frames > 0:
+                total = int(round(frames / fps))
+                text = f"{total // 60}:{total % 60:02d}"
+        except Exception:
+            pass
+        cache[path] = text
+        return text
+
     def refresh_data(self) -> None:
         self.media, self.accounts, self.posts = self.service.list_data()
         self.media_table.setRowCount(len(self.media))
@@ -516,15 +625,25 @@ class ScheduleTab(QWidget):
             check.setCheckState(Qt.CheckState.Unchecked)
             check.setData(Qt.ItemDataRole.UserRole, asset.id)
             self.media_table.setItem(row, 0, check)
-            self.media_table.setItem(row, 1, QTableWidgetItem(asset.file_name))
-            self.media_table.setItem(row, 2, QTableWidgetItem(f"{asset.file_size / 1024 / 1024:.1f} MB"))
-            self.media_table.setItem(row, 3, QTableWidgetItem(asset.added_at.astimezone().strftime("%d/%m/%Y %H:%M")))
+            self.media_table.setItem(row, 1, QTableWidgetItem(str(row + 1)))
+            name_item = QTableWidgetItem(asset.file_name)
+            name_item.setToolTip(asset.file_name)
+            self.media_table.setItem(row, 2, name_item)
+            suffix = Path(asset.file_name).suffix.lstrip(".").upper() or "—"
+            self.media_table.setItem(row, 3, QTableWidgetItem(suffix))
+            size_mb = asset.file_size / 1024 / 1024
+            size_text = f"{size_mb:.1f} MB" if size_mb >= 0.1 else f"{asset.file_size / 1024:.0f} KB"
+            self.media_table.setItem(row, 4, QTableWidgetItem(size_text))
+            self.media_table.setItem(row, 5, QTableWidgetItem(self._video_duration(asset.file_path)))
+            self.media_table.setItem(row, 6, QTableWidgetItem(asset.added_at.astimezone().strftime("%d/%m/%Y %H:%M")))
         self.media_stack.setCurrentIndex(1 if self.media else 0)
 
+        platform_names = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân",
+                          "instagram": "Instagram", "tiktok": "TikTok", "x": "X"}
         selected_id = self.account_combo.currentData()
         self.account_combo.clear()
         for account in self.accounts:
-            platform = {"facebook_page": "Fanpage", "facebook_personal": "Facebook cá nhân", "instagram": "Instagram", "tiktok": "TikTok", "x": "X"}.get(account.platform, account.platform)
+            platform = platform_names.get(account.platform, account.platform)
             mode = "API" if account.auth_mode == "official_api" else "Chrome tự đăng"
             self.account_combo.addItem(f"{account.display_name} — {platform} ({mode})", account.id)
         index = self.account_combo.findData(selected_id)
@@ -532,24 +651,59 @@ class ScheduleTab(QWidget):
             self.account_combo.setCurrentIndex(index)
         self._update_privacy_availability()
 
+        self.accounts_table.setRowCount(len(self.accounts))
+        for row, account in enumerate(self.accounts):
+            name_item = QTableWidgetItem(account.display_name)
+            name_item.setToolTip(account.display_name)
+            self.accounts_table.setItem(row, 0, name_item)
+            self.accounts_table.setItem(row, 1, QTableWidgetItem(platform_names.get(account.platform, account.platform)))
+            login_text = "Token API" if account.auth_mode == "official_api" else "Cookie Chrome"
+            self.accounts_table.setItem(row, 2, QTableWidgetItem(login_text))
+            act = QWidget()
+            act_lay = QHBoxLayout(act)
+            act_lay.setContentsMargins(4, 3, 4, 3)
+            act_lay.setSpacing(5)
+            if account.profile_dir:
+                open_btn = QPushButton("Chrome")
+                open_btn.setMinimumHeight(30)
+                open_btn.setMinimumWidth(0)
+                open_btn.setToolTip("Mở hồ sơ Chrome của tài khoản này")
+                open_btn.clicked.connect(lambda _c=False, aid=account.id: self._open_profile_of(aid))
+                act_lay.addWidget(open_btn, 1)
+            del_btn = QPushButton("Xóa")
+            del_btn.setObjectName("BtnDanger")
+            del_btn.setMinimumHeight(30)
+            del_btn.setMinimumWidth(0)
+            del_btn.clicked.connect(lambda _c=False, aid=account.id: self._delete_account(aid))
+            act_lay.addWidget(del_btn, 1)
+            self.accounts_table.setCellWidget(row, 3, act)
+            self.accounts_table.setRowHeight(row, 40)
+
         self.schedule_table.setRowCount(len(self.posts))
         media_by_id = {item.id: item for item in self.media}
         accounts_by_id = {item.id: item for item in self.accounts}
         for row, post in enumerate(self.posts):
+            account = accounts_by_id.get(post.account_id)
+            video_name = media_by_id[post.media_id].file_name if post.media_id in media_by_id else "Video đã bị xóa"
+            status_text = {"planned": "Chờ đăng", "uploading": "Đang tải", "scheduled": "Đã lên Meta",
+                           "published": "Đã đăng",
+                           "failed": f"Lỗi: {post.error or 'không rõ'}"}.get(post.status, post.status)
             values = [
+                str(row + 1),
                 post.scheduled_at.astimezone().strftime("%d/%m/%Y %H:%M"),
-                media_by_id.get(post.media_id).file_name if post.media_id in media_by_id else "Video đã bị xóa",
-                accounts_by_id.get(post.account_id).display_name if post.account_id in accounts_by_id else "Page đã gỡ",
+                video_name,
+                account.display_name if account else "Tài khoản đã gỡ",
+                platform_names.get(account.platform, account.platform) if account else "—",
                 post.caption,
-                {"planned": "Chờ gửi", "uploading": "Đang tải", "scheduled": "Đã lên Meta", "published": "Đã đăng", "failed": f"Lỗi: {post.error or 'không rõ'}"}.get(post.status, post.status),
+                status_text,
             ]
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, post.id)
+                if col in (2, 3, 5, 6):
+                    item.setToolTip(value)
                 self.schedule_table.setItem(row, col, item)
         self.schedule_stack.setCurrentIndex(1 if self.posts else 0)
-        self.media_table.resizeColumnsToContents()
-        self.schedule_table.resizeColumnsToContents()
         self._update_action_states()
         self._update_summary_counts()
 
@@ -628,18 +782,7 @@ class ScheduleTab(QWidget):
         )
 
     def _add_social_account(self) -> None:
-        platforms = [
-            ("TikTok", "tiktok"),
-            ("Instagram", "instagram"),
-            ("X", "x"),
-            ("Facebook cá nhân", "facebook_personal"),
-        ]
-        label, accepted = QInputDialog.getItem(
-            self, "Thêm tài khoản mạng xã hội", "Nền tảng", [item[0] for item in platforms], 0, False
-        )
-        if not accepted:
-            return
-        _, platform_key = next(item for item in platforms if item[0] == label)
+        label, platform_key = self._selected_platform()
         chrome = locate_chrome()
         account_key = uuid4().hex
         profile_dir = self.ctx.config.storage_path / "publisher_profiles" / f"{platform_key}_{account_key}"
@@ -695,6 +838,18 @@ class ScheduleTab(QWidget):
             launched = launched[0]
         if not launched:
             QMessageBox.warning(self, "Không mở được Chrome", "Chrome không khởi chạy được với hồ sơ đã lưu.")
+
+    def _open_profile_of(self, account_id: int) -> None:
+        index = self.account_combo.findData(account_id)
+        if index >= 0:
+            self.account_combo.setCurrentIndex(index)
+        self._open_selected_profile()
+
+    def _delete_account(self, account_id: int) -> None:
+        index = self.account_combo.findData(account_id)
+        if index >= 0:
+            self.account_combo.setCurrentIndex(index)
+        self._disconnect_page()
 
     def _disconnect_page(self) -> None:
         account_id = self.account_combo.currentData()

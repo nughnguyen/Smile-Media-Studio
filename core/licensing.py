@@ -30,20 +30,42 @@ RQIDAQAB
 """
 
 
+def _hardware_identity_found() -> bool:
+    return _LAST_IDENTITY_FOUND
+
+
+_LAST_IDENTITY_FOUND = False
+
+
 def machine_id() -> str:
     """Stable, non-secret device identifier for one-device licenses."""
     material = [platform.system(), platform.machine()]
     identity_found = False
     if sys.platform == "win32":
+        # One machine = one fixed ID: BIOS/motherboard UUID first (survives
+        # Windows reinstall), MachineGuid as fallback.
         try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
-                value = str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip()
-                if value:
-                    material.append(value)
-                    identity_found = True
-        except OSError:
+            out = subprocess.check_output(
+                ["powershell", "-NoProfile", "-Command",
+                 "(Get-CimInstance Win32_ComputerSystemProduct).UUID"],
+                timeout=8, text=True, stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            ).strip()
+            if out and out.strip("{}0-").strip():
+                material.append(out)
+                identity_found = True
+        except Exception:
             pass
+        if not identity_found:
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
+                    value = str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip()
+                    if value:
+                        material.append(value)
+                        identity_found = True
+            except OSError:
+                pass
     elif sys.platform == "darwin":
         try:
             out = subprocess.check_output(["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], timeout=3, text=True, stderr=subprocess.DEVNULL)
@@ -68,6 +90,8 @@ def machine_id() -> str:
     # after a reboot or VPN change, which would invalidate a device license.
     if not identity_found:
         material.append(platform.node())
+    global _LAST_IDENTITY_FOUND
+    _LAST_IDENTITY_FOUND = identity_found
     return hashlib.sha256("|".join(material).encode("utf-8")).hexdigest()
 
 
@@ -98,15 +122,15 @@ class LicenseClient:
         path = self.cache_path.with_name("smile_device_id")
         # Preserve the ID from an existing signed license so this fix does not
         # force customers to buy or activate another key after updating.
+        hardware_id = machine_id()
         cached_id = self._cached_signed_device_id()
         if cached_id:
+            # Already licensed on this machine: keep that ID so an update
+            # never forces re-activation. New installs get the fixed
+            # hardware ID below (one machine = one ID, forever).
             device_id = cached_id
         else:
-            try:
-                stored_id = path.read_text(encoding="ascii").strip()
-            except OSError:
-                stored_id = ""
-            device_id = stored_id if self._valid_device_id(stored_id) else machine_id()
+            device_id = hardware_id
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(device_id, encoding="ascii")

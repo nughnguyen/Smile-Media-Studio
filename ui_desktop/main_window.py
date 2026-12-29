@@ -384,6 +384,12 @@ class MainWindow(QMainWindow):
         self.setStatusBar(self.status_bar)
         self.schedule_tab = ScheduleTab(self.ctx, self.runner, self.show_status)
         self.main_tabs.addWidget(self.schedule_tab)
+        # Settings & VPN stays reachable without VPN: when locked it is
+        # reparented into this holder (main_tabs index 2).
+        self._settings_holder = QWidget()
+        self._settings_holder_lay = QVBoxLayout(self._settings_holder)
+        self._settings_holder_lay.setContentsMargins(18, 12, 18, 14)
+        self.main_tabs.addWidget(self._settings_holder)
         self.muse_profiles_button = QPushButton("＋  Tài khoản Muse")
         self.muse_profiles_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.muse_profiles_button.setObjectName("BtnSecondary")
@@ -620,6 +626,11 @@ class MainWindow(QMainWindow):
     def _unlock_vpn_gate_ui(self) -> None:
         if self._gate_timer.isActive():
             self._gate_timer.stop()
+        if self.settings_tab.parent() is self._settings_holder:
+            self.tabs.insertWidget(4, self.settings_tab)
+            if self.main_tabs.currentIndex() == 2:
+                self.main_tabs.setCurrentIndex(0)
+                self.tabs.setCurrentIndex(4)
         self._root_gate_stack.setCurrentIndex(1)
         self.refresh_header()
         self.settings_tab.refresh_hma_status()
@@ -915,6 +926,13 @@ class MainWindow(QMainWindow):
     def _on_sidebar_navigation(self, index: int) -> None:
         if index == 5:
             self.main_tabs.setCurrentIndex(1)
+            return
+        if index == 4 and self.is_vpn_locked:
+            # Cài đặt & VPN không bị khóa theo VPN.
+            self._settings_holder_lay.addWidget(self.settings_tab)
+            self.settings_tab.show()
+            self.main_tabs.setCurrentIndex(2)
+            self.settings_tab.refresh_hma_status()
             return
         self.main_tabs.setCurrentIndex(0)
         self.tabs.setCurrentIndex(index)
