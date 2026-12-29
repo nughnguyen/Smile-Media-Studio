@@ -392,12 +392,25 @@ async def publish_via_browser(
                 ], caption)
                 await _wait_upload_ready(page, platform)
                 await _wait_until(publish_at)
-                posted = await _click_first(page, [
-                    "div[aria-label='Post'][role='button']",
-                    "div[aria-label='Đăng'][role='button']",
-                    "span:has-text('Post')",
-                    "span:has-text('Đăng')",
-                ], timeout=10000)
+                posted = False
+                # Facebook composer: sometimes a Next/Tiếp step appears first,
+                # and the Post/Đăng button stays disabled while processing.
+                for _attempt in range(30):
+                    if await _click_first(page, [
+                        "div[aria-label='Next'][role='button']:not([aria-disabled='true'])",
+                        "div[aria-label='Tiếp'][role='button']:not([aria-disabled='true'])",
+                    ], timeout=3000):
+                        await asyncio.sleep(2)
+                        continue
+                    if await _click_first(page, [
+                        "div[aria-label='Post'][role='button']:not([aria-disabled='true'])",
+                        "div[aria-label='Đăng'][role='button']:not([aria-disabled='true'])",
+                        "div[role='dialog'] div[role='button']:has-text('Đăng'):not([aria-disabled='true'])",
+                        "div[role='dialog'] div[role='button']:has-text('Post'):not([aria-disabled='true'])",
+                    ], timeout=5000):
+                        posted = True
+                        break
+                    await asyncio.sleep(4)
 
             if not posted:
                 raise RuntimeError("Không bấm được nút Đăng. Giao diện nền tảng có thể đã đổi hoặc cần xử lý thủ công.")
