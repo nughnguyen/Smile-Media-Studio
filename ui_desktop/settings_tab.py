@@ -261,7 +261,18 @@ class SettingsTab(QWidget):
         self.autostart_check = QCheckBox("Tự mở app khi bật máy (để canh giờ đăng bài)")
         self.autostart_check.setChecked(_autostart.is_enabled())
         self.autostart_check.setToolTip("App tự chạy khi đăng nhập Windows/macOS, ở khay hệ thống và đăng các lịch tới giờ. Lịch bị lỡ lúc máy tắt sẽ đăng bù khi mở máy.")
-        self.autostart_check.toggled.connect(lambda v: _autostart.set_enabled(bool(v)))
+        def _toggle_autostart(v):
+            _autostart.set_enabled(bool(v))
+            try:
+                _m = self.ctx.config.storage_path / "autostart_opt_out"
+                if v:
+                    _m.unlink(missing_ok=True)
+                else:
+                    _m.parent.mkdir(parents=True, exist_ok=True)
+                    _m.write_text("off")
+            except Exception:
+                pass
+        self.autostart_check.toggled.connect(_toggle_autostart)
         ll.addWidget(self.autostart_check)
         top_row.addWidget(left_card, 1)
 

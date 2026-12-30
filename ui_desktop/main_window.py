@@ -416,6 +416,15 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(3000, lambda: self._check_for_update(allow_configure=False, silent=True))
         self.show_status("Smile Media Studio đã sẵn sàng hoạt động.")
         self._setup_tray()
+        # Auto-start on login by default so schedules keep posting;
+        # user can turn it off in Settings (marker file remembers opt-out).
+        try:
+            from core import autostart as _autostart
+            _marker = self.ctx.config.storage_path / "autostart_opt_out"
+            if not _marker.exists() and not _autostart.is_enabled():
+                _autostart.set_enabled(True)
+        except Exception:
+            pass
 
         # Periodic Refresh Timer
         self._timer = QTimer(self)
