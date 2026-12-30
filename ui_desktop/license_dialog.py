@@ -40,7 +40,7 @@ class LicenseDialog(QDialog):
         self.worker: _LicenseWorker | None = None
         self.setWindowTitle("Kích hoạt · Smile Media Studio")
         self.setModal(True)
-        self.setMinimumWidth(570)
+        self.setMinimumWidth(720)
         self.setStyleSheet(studio_stylesheet())
         root = QVBoxLayout(self); root.setContentsMargins(23, 22, 23, 22); root.setSpacing(12)
         brand = QLabel("SMILE MEDIA STUDIO"); brand.setObjectName("FieldLabel")
@@ -56,10 +56,22 @@ class LicenseDialog(QDialog):
         copy = QPushButton("Sao chép mã"); copy.clicked.connect(lambda: QApplication.clipboard().setText(client.device_id)); row.addWidget(copy)
         root.addWidget(device)
 
-        offers = QFrame(); offers.setObjectName("Card"); offer_layout = QVBoxLayout(offers); offer_layout.setContentsMargins(14, 12, 14, 12)
-        for heading, desc in (("Dùng thử · 7 ngày · 0đ", "Mỗi thiết bị chỉ nhận dùng thử một lần."), ("30 ngày · 299.000đ", "Kích hoạt bằng key do admin cấp."), ("Vĩnh viễn · 799.000đ", "Kích hoạt bằng key do admin cấp.")):
-            line = QHBoxLayout(); h = QLabel(heading); h.setStyleSheet(f"font-weight:750;color:{TEXT}"); d = QLabel(desc); d.setObjectName("PageSubtitle"); line.addWidget(h); line.addStretch(); line.addWidget(d); offer_layout.addLayout(line)
-        root.addWidget(offers)
+        offers = QHBoxLayout(); offers.setSpacing(10)
+        plans = (
+            ("DÙNG THỬ", "0đ", "7 ngày", "Mỗi thiết bị một lần", "#A0EFC9"),
+            ("30 NGÀY", "299.000đ", "30 ngày", "Key do admin cấp", "#FFD84D"),
+            ("VĨNH VIỄN", "799.000đ", "Trọn đời", "Key do admin cấp · tiết kiệm nhất", "#A7C3FF"),
+        )
+        for name, price, duration, desc, color in plans:
+            card = QFrame(); card.setObjectName("Card")
+            cl = QVBoxLayout(card); cl.setContentsMargins(14, 12, 14, 12); cl.setSpacing(4)
+            badge = QLabel(name); badge.setObjectName("PlanBadge"); badge.setProperty("planColor", color); badge.setStyleSheet(f"background:{color};color:#24233E;font-weight:800;font-size:11px;border:2px solid #24233E;border-radius:4px;padding:2px 8px;")
+            price_lbl = QLabel(price); price_lbl.setStyleSheet(f"font-size:22px;font-weight:900;color:{TEXT}")
+            dur = QLabel(duration); dur.setStyleSheet(f"font-weight:700;color:{TEXT}")
+            d = QLabel(desc); d.setObjectName("PageSubtitle"); d.setWordWrap(True)
+            cl.addWidget(badge, 0, Qt.AlignmentFlag.AlignLeft); cl.addWidget(price_lbl); cl.addWidget(dur); cl.addWidget(d); cl.addStretch(1)
+            offers.addWidget(card, 1)
+        root.addLayout(offers)
 
         self.full_name = QLineEdit(); self.full_name.setPlaceholderText("Họ tên người mua")
         self.phone = QLineEdit(); self.phone.setPlaceholderText("Số điện thoại liên hệ")
@@ -75,6 +87,8 @@ class LicenseDialog(QDialog):
         root.addWidget(zalo)
         self.status = QLabel(""); self.status.setObjectName("LicenseStatus"); self.status.setWordWrap(True); root.addWidget(self.status)
         apply_studio_theme(self)
+        for _b in self.findChildren(QLabel, "PlanBadge"):
+            _b.setStyleSheet(f"background:{_b.property('planColor')};color:#24233E;font-weight:800;font-size:11px;border:2px solid #24233E;border-radius:4px;padding:2px 8px;")
 
     def _run(self, action: str) -> None:
         key, name, phone = self.key.text().strip(), self.full_name.text().strip(), self.phone.text().strip()
