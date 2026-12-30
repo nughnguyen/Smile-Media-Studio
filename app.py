@@ -25,6 +25,12 @@ from ui_desktop.main_window import MainWindow
 
 
 def run_desktop_app(smoke_test_ms: int = 0) -> int:
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SmileMedia.Studio")
+        except Exception:
+            pass
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     app.setApplicationName("Smile Media Studio")

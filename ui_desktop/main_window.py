@@ -1003,16 +1003,44 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QApplication
         QApplication.instance().quit()
 
+    def _show_tray_toast(self) -> None:
+        """Branded in-app toast (bottom-right) instead of the plain OS balloon."""
+        from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QVBoxLayout
+        toast = QFrame(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
+        toast.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        toast.setStyleSheet(
+            "QFrame{background:#FDFCFF;border:2px solid #24233E;border-radius:10px;}"
+            "QLabel{color:#24233E;background:transparent;border:none;}")
+        lay = QHBoxLayout(toast)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(12)
+        icon_lbl = QLabel()
+        if not self.windowIcon().isNull():
+            icon_lbl.setPixmap(self.windowIcon().pixmap(40, 40))
+        lay.addWidget(icon_lbl)
+        texts = QVBoxLayout()
+        texts.setSpacing(3)
+        title = QLabel("Smile Media Studio vẫn chạy nền")
+        title.setStyleSheet("font-weight:800;font-size:14px;")
+        body = QLabel("App sẽ tự mở Chrome đăng clip đúng giờ.\nChuột phải biểu tượng khay hệ thống để thoát hẳn.")
+        body.setStyleSheet("font-size:12px;color:#57536D;")
+        texts.addWidget(title)
+        texts.addWidget(body)
+        lay.addLayout(texts)
+        toast.adjustSize()
+        screen = QApplication.primaryScreen().availableGeometry()
+        toast.move(screen.right() - toast.width() - 18, screen.bottom() - toast.height() - 18)
+        toast.show()
+        self._toast = toast
+        QTimer.singleShot(4500, toast.close)
+
     def closeEvent(self, event: QCloseEvent) -> None:
         # Closing the window keeps the app running in the tray so scheduled
         # posts still open Chrome and publish on time.
         if getattr(self, "_tray", None) is not None and not getattr(self, "_really_quit", False):
             event.ignore()
             self.hide()
-            self._tray.showMessage(
-                "Smile Media Studio vẫn chạy nền",
-                "App sẽ tự mở Chrome đăng clip đúng giờ. Chuột phải biểu tượng khay hệ thống để thoát hẳn.",
-                QSystemTrayIcon.MessageIcon.Information, 4000)
+            self._show_tray_toast()
             return
         self._timer.stop()
         self._gate_timer.stop()
