@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPlainTextEdit,
-    QPushButton,
+    QCheckBox, QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -257,6 +257,12 @@ class SettingsTab(QWidget):
         update_btn.setToolTip("Kiểm tra phiên bản mới trên GitHub")
         update_btn.clicked.connect(lambda: self.on_check_update() if self.on_check_update else None)
         ll.addWidget(update_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        from core import autostart as _autostart
+        self.autostart_check = QCheckBox("Tự mở app khi bật máy (để canh giờ đăng bài)")
+        self.autostart_check.setChecked(_autostart.is_enabled())
+        self.autostart_check.setToolTip("App tự chạy khi đăng nhập Windows/macOS, ở khay hệ thống và đăng các lịch tới giờ. Lịch bị lỡ lúc máy tắt sẽ đăng bù khi mở máy.")
+        self.autostart_check.toggled.connect(lambda v: _autostart.set_enabled(bool(v)))
+        ll.addWidget(self.autostart_check)
         top_row.addWidget(left_card, 1)
 
         # ==============================================================
