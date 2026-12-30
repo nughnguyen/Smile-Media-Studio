@@ -44,7 +44,7 @@ function createKey_(plan) {
   const ui = SpreadsheetApp.getUi();
   const answer = ui.prompt('Tạo key ' + plan, 'Dán mã thiết bị (Device-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
   if (answer.getSelectedButton() !== ui.Button.OK) return;
-  const id = answer.getResponseText().trim().toLowerCase();
+  const id = answer.getResponseText().trim();
   if (!/^Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
   const key = 'Smile-' + Utilities.getUuid().replace(/-/g, '').toUpperCase().slice(0, 20).match(/.{4}/g).join('-');
   const now = new Date();
@@ -131,7 +131,7 @@ function transferLicenseKey() {
   if (!found || found.plan === 'TRIAL') return ui.alert('Không tìm thấy key trả phí hợp lệ.');
   const machineAnswer = ui.prompt('Chuyển key', 'Dán mã thiết bị mới (Device-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
   if (machineAnswer.getSelectedButton() !== ui.Button.OK) return;
-  const id = machineAnswer.getResponseText().trim().toLowerCase();
+  const id = machineAnswer.getResponseText().trim();
   if (!/^Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
   found.sheet.getRange(found.row, 1).setValue(id);
   found.sheet.getRange(found.row, 5, 1, 6).setValues([['', 'ISSUED', '', found.plan, found.issuedAt || new Date().toISOString(), found.validUntil || '']]);
@@ -165,7 +165,7 @@ function findTrial_(machineId) {
   const sheet = licenseSheet_(), rows = sheet.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    if (String(row[0]).trim().toLowerCase() === machineId && (String(row[7]).toUpperCase() === 'TRIAL' || row[10] === true)) return rowInfo_(sheet, i + 1, row);
+    if (String(row[0]).trim() === machineId && (String(row[7]).toUpperCase() === 'TRIAL' || row[10] === true)) return rowInfo_(sheet, i + 1, row);
   }
   return null;
 }
@@ -175,12 +175,12 @@ function hasPaidLicense_(machineId) {
     const row = rows[i];
     const plan = String(row[7] || '').trim().toUpperCase();
     const status = String(row[5] || '').trim().toUpperCase();
-    if (String(row[0]).trim().toLowerCase() === machineId && ['30D', 'LIFETIME'].includes(plan) && ['ISSUED', 'ACTIVE'].includes(status)) return true;
+    if (String(row[0]).trim() === machineId && ['30D', 'LIFETIME'].includes(plan) && ['ISSUED', 'ACTIVE'].includes(status)) return true;
   }
   return false;
 }
 function rowInfo_(sheet, row, values) {
-  return { sheet: sheet, row: row, machineId: String(values[0]).trim().toLowerCase(), key: String(values[3] || ''), status: String(values[5] || '').trim().toUpperCase(), plan: String(values[7] || '').trim().toUpperCase(), issuedAt: values[8] ? new Date(values[8]).toISOString() : '', validUntil: values[9] ? new Date(values[9]).toISOString() : '' };
+  return { sheet: sheet, row: row, machineId: String(values[0]).trim(), key: String(values[3] || ''), status: String(values[5] || '').trim().toUpperCase(), plan: String(values[7] || '').trim().toUpperCase(), issuedAt: values[8] ? new Date(values[8]).toISOString() : '', validUntil: values[9] ? new Date(values[9]).toISOString() : '' };
 }
 function licenseSheet_() {
   const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
