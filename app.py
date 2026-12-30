@@ -54,7 +54,15 @@ def run_desktop_app(smoke_test_ms: int = 0) -> int:
     win.show()
 
     if smoke_test_ms > 0:
-        QTimer.singleShot(smoke_test_ms, win.close)
+        def _smoke_close() -> None:
+            # Closing alone only hides the window to the tray (and
+            # quitOnLastWindowClosed is off), so a smoke run would hang
+            # forever in CI. Force a real quit.
+            win._really_quit = True
+            win.close()
+            app.quit()
+
+        QTimer.singleShot(smoke_test_ms, _smoke_close)
 
     return app.exec()
 

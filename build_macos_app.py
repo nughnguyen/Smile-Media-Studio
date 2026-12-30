@@ -32,6 +32,33 @@ def scrub_customer_storage(storage_dir: Path) -> None:
         (storage_dir / sub).mkdir(parents=True, exist_ok=True)
 
 
+def stage_customer_config(dest: Path) -> Path:
+    """Write a fresh default config.yaml for the customer package.
+
+    ROOT/config.yaml is gitignored (it holds personal settings/keys), so it
+    does not exist in a CI checkout — copying it crashed the release build
+    right after PyInstaller finished, on both Windows and macOS. Always
+    generate the fresh-install defaults instead of copying a developer's
+    local config (which could also leak personal API keys) into installers.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.config import StudioConfig
+
+    cfg = StudioConfig()
+    # Match load_config()'s fresh-install defaults when no config exists yet.
+    cfg.muse.use_mock_muse = False
+    cfg.vpn.enabled = True
+    cfg.vpn.provider = "any_vpn"
+    cfg.vpn.require_sg_exit = False
+    cfg.vpn.block_vn_exit = True
+    cfg.vpn.enforce_mandatory_vpn = True
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    cfg.save(dest)
+    print(f"[Build] Staged fresh default config.yaml -> {dest}")
+    return dest
+
+
 def generate_macos_icns(dest_icns: Path) -> Path:
     """
     Synthesize a valid Retina Apple `.icns` icon file (`ic07` 128px, `ic08` 256px, `ic09` 512px PNG chunks)
@@ -323,7 +350,7 @@ def build(clean: bool = False, build_dmg: bool = True, smoke_test: bool = True) 
     macos_dir = APP_BUNDLE / "Contents" / "MacOS"
     res_dir = APP_BUNDLE / "Contents" / "Resources"
     for target_root in (macos_dir, res_dir):
-        shutil.copy2(ROOT / "config.yaml", target_root / "config.yaml")
+        stage_customer_config(target_root / "config.yaml")
         t_bin = target_root / "bin"
         t_bin.mkdir(parents=True, exist_ok=True)
         for bname in ("ffmpeg", "sing-box"):
@@ -346,7 +373,7 @@ def build(clean: bool = False, build_dmg: bool = True, smoke_test: bool = True) 
         app_bin = macos_dir / "SmileMediaStudio"
         support_dir = Path.home() / "Library" / "Application Support" / "SmileMediaStudio"
         had_existing_support = support_dir.exists()
-        res = subprocess.run([str(app_bin), "--smoke-test=1500"], check=False)
+        res = subprocess.run([str(app_bin), "--smoke-test=1500"], check=False, timeout=90)
         print(f"[macOS Build] Smoke-test exit code: {res.returncode}")
         if not had_existing_support and support_dir.exists():
             shutil.rmtree(support_dir, ignore_errors=True)

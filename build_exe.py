@@ -28,6 +28,33 @@ def scrub_customer_storage(storage_dir: Path) -> None:
         (storage_dir / sub).mkdir(parents=True, exist_ok=True)
 
 
+def stage_customer_config(dest: Path) -> Path:
+    """Write a fresh default config.yaml for the customer package.
+
+    ROOT/config.yaml is gitignored (it holds personal settings/keys), so it
+    does not exist in a CI checkout — copying it crashed the release build
+    right after PyInstaller finished, on both Windows and macOS. Always
+    generate the fresh-install defaults instead of copying a developer's
+    local config (which could also leak personal API keys) into installers.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from core.config import StudioConfig
+
+    cfg = StudioConfig()
+    # Match load_config()'s fresh-install defaults when no config exists yet.
+    cfg.muse.use_mock_muse = False
+    cfg.vpn.enabled = True
+    cfg.vpn.provider = "any_vpn"
+    cfg.vpn.require_sg_exit = False
+    cfg.vpn.block_vn_exit = True
+    cfg.vpn.enforce_mandatory_vpn = True
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    cfg.save(dest)
+    print(f"[Build] Staged fresh default config.yaml -> {dest}")
+    return dest
+
+
 def generate_windows_ico(dest_ico: Path) -> Path:
     """
     Synthesize a multi-resolution Windows `.ico` icon file (16, 32, 48, 64, 128, 256 px PNG frames)
@@ -355,7 +382,7 @@ def build(
     if not exe_file.is_file():
         raise RuntimeError(f"Expected Windows executable not found at {exe_file}")
 
-    shutil.copy2(ROOT / "config.yaml", DIST_APP_DIR / "config.yaml")
+    stage_customer_config(DIST_APP_DIR / "config.yaml")
 
     dist_bin = DIST_APP_DIR / "bin"
     dist_bin.mkdir(parents=True, exist_ok=True)
@@ -368,10 +395,10 @@ def build(
     scrub_customer_storage(dist_storage)
 
     if smoke_test:
-        res = subprocess.run([str(exe_file), "--smoke-test=1500"], cwd=str(DIST_APP_DIR), check=False)
+        res = subprocess.run([str(exe_file), "--smoke-test=1500"], cwd=str(DIST_APP_DIR), check=False, timeout=90)
         print(f"[Windows Build] Smoke-test exit code: {res.returncode}")
         # Always scrub storage after smoke-test so zero pre-baked .secret.key or DB ships to customers
-        shutil.copy2(ROOT / "config.yaml", DIST_APP_DIR / "config.yaml")
+        stage_customer_config(DIST_APP_DIR / "config.yaml")
         scrub_customer_storage(dist_storage)
         if res.returncode != 0:
             raise RuntimeError(f"Frozen SmileMediaStudio.exe smoke-test failed with exit code {res.returncode}")
