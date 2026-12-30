@@ -92,7 +92,10 @@ def machine_id() -> str:
         material.append(platform.node())
     global _LAST_IDENTITY_FOUND
     _LAST_IDENTITY_FOUND = identity_found
-    return hashlib.sha256("|".join(material).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256("|".join(material).encode("utf-8")).hexdigest().upper()
+    # Smile-XXXX-XXXX-XXXX-XXXX-XXXX, deterministic from hardware identity:
+    # same machine always yields the same code, different machines differ.
+    return "Smile-" + "-".join(digest[i:i + 4] for i in range(0, 20, 4))
 
 
 class LicenseClient:
@@ -105,6 +108,9 @@ class LicenseClient:
     @staticmethod
     def _valid_device_id(value: Any) -> bool:
         text = str(value or "")
+        if text.startswith("Smile-"):
+            parts = text[6:].split("-")
+            return len(parts) == 5 and all(len(x) == 4 and all(c in "0123456789ABCDEF" for c in x) for x in parts)
         return len(text) == 64 and all(char in "0123456789abcdef" for char in text.lower())
 
     def _cached_signed_device_id(self) -> str | None:
