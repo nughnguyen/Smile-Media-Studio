@@ -129,7 +129,7 @@ class VpnSettings:
     provider: str = "any_vpn"  # any_vpn | hma_app | hma_ovpn | singbox | proxy_only
     require_sg_exit: bool = False
     block_vn_exit: bool = True
-    enforce_mandatory_vpn: bool = False
+    enforce_mandatory_vpn: bool = True
     enforce_real_vpn_in_mock: bool = False
     singbox_bin: str = "bin/sing-box" if sys.platform != "win32" else "bin/sing-box.exe"
     singbox_config_path: str = "storage/singbox_config.json"

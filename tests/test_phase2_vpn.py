@@ -137,6 +137,7 @@ async def test_kill_switch_locks_on_non_sg_or_drop_and_restarts_singbox(tmp_path
     """
     cfg = load_config(tmp_path / "config.yaml")
     cfg.use_mock_muse = False
+    cfg.vpn.provider = "singbox"
 
     probe_state = {"country": "VN", "ok": True}
     events: list[tuple[bool, str]] = []
