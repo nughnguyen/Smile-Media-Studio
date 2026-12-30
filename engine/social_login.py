@@ -57,6 +57,10 @@ async def capture_social_login(
     async with async_playwright() as pw:
         context = await pw.chromium.launch_persistent_context(**launch_kwargs)
         try:
+            await context.grant_permissions([], origin="https://www.facebook.com")
+        except Exception:
+            pass
+        try:
             page = context.pages[0] if context.pages else await context.new_page()
             await page.goto(url, wait_until="domcontentloaded", timeout=60000)
             loop = asyncio.get_running_loop()

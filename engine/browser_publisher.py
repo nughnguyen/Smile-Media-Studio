@@ -299,13 +299,17 @@ async def publish_via_browser(
         "user_data_dir": str(profile_dir),
         "headless": False,
         "args": ["--no-first-run", "--disable-blink-features=AutomationControlled",
-                 "--window-size=1180,860"],
+                 "--window-size=1180,860", "--disable-notifications", "--disable-translate"],
     }
     if chrome_executable:
         launch_kwargs["executable_path"] = str(chrome_executable)
 
     async with async_playwright() as pw:
         context = await pw.chromium.launch_persistent_context(**launch_kwargs)
+        try:
+            await context.grant_permissions([], origin="https://www.facebook.com")
+        except Exception:
+            pass
         try:
             page = context.pages[0] if context.pages else await context.new_page()
             await page.goto(UPLOAD_URLS[platform], wait_until="domcontentloaded", timeout=60000)
@@ -388,6 +392,8 @@ async def publish_via_browser(
                 await _fill_caption(page, [
                     "div[aria-label*=\"What's on your mind\" i]",
                     "div[aria-label*='Bạn đang nghĩ gì' i]",
+                    "div[aria-label*='bạn đang nghĩ gì' i]",
+                    "div[role='dialog'] div[contenteditable='true'][role='textbox']",
                     "div[contenteditable='true'][role='textbox']",
                 ], caption)
                 await _wait_upload_ready(page, platform)
