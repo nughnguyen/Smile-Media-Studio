@@ -42,10 +42,10 @@ function create30DayKey() { createKey_('30D'); }
 function createLifetimeKey() { createKey_('LIFETIME'); }
 function createKey_(plan) {
   const ui = SpreadsheetApp.getUi();
-  const answer = ui.prompt('Tạo key ' + plan, 'Dán mã thiết bị (Smile-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
+  const answer = ui.prompt('Tạo key ' + plan, 'Dán mã thiết bị (Device-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
   if (answer.getSelectedButton() !== ui.Button.OK) return;
   const id = answer.getResponseText().trim().toLowerCase();
-  if (!/^(Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
+  if (!/^(Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}|Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
   const key = 'Smile-' + Utilities.getUuid().replace(/-/g, '').toUpperCase().slice(0, 20).match(/.{4}/g).join('-');
   const now = new Date();
   licenseSheet_().appendRow([id, '', '', key, '', 'ISSUED', '', plan, now.toISOString(), '', false]);
@@ -54,7 +54,7 @@ function createKey_(plan) {
 
 function startTrial_(request) {
   const machineId = clean_(request.machineId, 64);
-  if (!/^(Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(machineId)) return { ok: false, error: 'Mã thiết bị không hợp lệ.' };
+  if (!/^(Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}|Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(machineId)) return { ok: false, error: 'Mã thiết bị không hợp lệ.' };
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -80,7 +80,7 @@ function activate_(request) {
   const key = clean_(request.key, 128);
   const fullName = clean_(request.fullName, 120);
   const phone = clean_(request.phone, 32);
-  if (!/^(Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(machineId) || !key || !fullName || !phone) return { ok: false, error: 'Thiếu hoặc sai thông tin kích hoạt.' };
+  if (!/^(Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}|Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(machineId) || !key || !fullName || !phone) return { ok: false, error: 'Thiếu hoặc sai thông tin kích hoạt.' };
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     const found = findKey_(key);
@@ -129,10 +129,10 @@ function transferLicenseKey() {
   if (keyAnswer.getSelectedButton() !== ui.Button.OK) return;
   const found = findKey_(keyAnswer.getResponseText().trim());
   if (!found || found.plan === 'TRIAL') return ui.alert('Không tìm thấy key trả phí hợp lệ.');
-  const machineAnswer = ui.prompt('Chuyển key', 'Dán mã thiết bị mới (Smile-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
+  const machineAnswer = ui.prompt('Chuyển key', 'Dán mã thiết bị mới (Device-XXXX-XXXX-XXXX-XXXX-XXXX):', ui.ButtonSet.OK_CANCEL);
   if (machineAnswer.getSelectedButton() !== ui.Button.OK) return;
   const id = machineAnswer.getResponseText().trim().toLowerCase();
-  if (!/^(Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
+  if (!/^(Device-[0-9A-F]{4}(-[0-9A-F]{4}){4}|Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
   found.sheet.getRange(found.row, 1).setValue(id);
   found.sheet.getRange(found.row, 5, 1, 6).setValues([['', 'ISSUED', '', found.plan, found.issuedAt || new Date().toISOString(), found.validUntil || '']]);
   found.sheet.getRange(found.row, 11).setValue(false);
