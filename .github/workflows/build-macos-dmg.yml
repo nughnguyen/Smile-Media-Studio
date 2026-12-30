@@ -61,8 +61,6 @@ jobs:
         include:
           - runner: macos-15
             arch_label: AppleSilicon-arm64
-          - runner: macos-13
-            arch_label: Intel-x86_64
 
     runs-on: ${{ matrix.runner }}
 
@@ -153,5 +151,4 @@ jobs:
             release_packages/SmileMediaStudio-Windows-x64-Setup.exe
             release_packages/SmileMediaStudio-Windows-x64-Portable.zip
             release_packages/SmileMediaStudio-macOS-AppleSilicon-arm64.dmg
-            release_packages/SmileMediaStudio-macOS-Intel-x86_64.dmg
           overwrite_files: true
