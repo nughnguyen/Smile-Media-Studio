@@ -230,7 +230,7 @@ class PublishingService:
 
     def schedule(
         self, media_ids: list[int], account_id: int, start: date, end: date,
-        post_time: time, caption: str, privacy: str = "only_you",
+        post_time: time, caption: str, privacy: str = "everyone",
         pre_upload_mode: str = "auto", pre_upload_minutes: int = 10,
         caption_by_media: dict[int, str] | None = None,
     ) -> tuple[int, int]:
@@ -264,7 +264,7 @@ class PublishingService:
             return len(new_ids), len(ids) - len(new_ids)
 
     def schedule_suggestions(
-        self, suggestions: list[dict], account_id: int, privacy: str = "only_you",
+        self, suggestions: list[dict], account_id: int, privacy: str = "everyone",
     ) -> tuple[int, int]:
         """Create one post per Muse suggestion, preserving its caption and exact local time."""
         if not suggestions:

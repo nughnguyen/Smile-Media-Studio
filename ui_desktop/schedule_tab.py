@@ -458,9 +458,9 @@ class ScheduleTab(QWidget):
 
         self.privacy_combo = QComboBox()
         self.privacy_combo.setObjectName("PrivacyCombo")
+        self.privacy_combo.addItem("Công khai", "everyone")
         self.privacy_combo.addItem("Chỉ mình tôi", "only_you")
         self.privacy_combo.addItem("Bạn bè", "friends")
-        self.privacy_combo.addItem("Công khai", "everyone")
         self.privacy_combo.setToolTip("Áp dụng cho video đăng bằng TikTok. Nền tảng khác dùng quyền riêng tư mặc định của trang đăng.")
 
         self.caption = QPlainTextEdit()
@@ -1092,7 +1092,7 @@ class ScheduleTab(QWidget):
                 ) or self.caption.toPlainText()
                 c, s = self.service.schedule(
                     media_ids, int(aid), start, end, time(qtime.hour(), qtime.minute()),
-                    account_caption, privacy=str(self.privacy_combo.currentData() or "only_you"),
+                    account_caption, privacy=str(self.privacy_combo.currentData() or "everyone"),
                     caption_by_media=(self._manual_captions["per_video"] if caption_mode == "per_video" else None),
                     pre_upload_mode=str(self.pre_upload_combo.currentData() or "auto"),
                     pre_upload_minutes=int(self.pre_upload_minutes.value()),
@@ -1171,7 +1171,7 @@ class ScheduleTab(QWidget):
                 for aid in account_ids:
                     c, s = self.service.schedule_suggestions(
                         suggestions, int(aid),
-                        privacy=str(self.privacy_combo.currentData() or "only_you"),
+                        privacy=str(self.privacy_combo.currentData() or "everyone"),
                     )
                     created += c
                     skipped += s
