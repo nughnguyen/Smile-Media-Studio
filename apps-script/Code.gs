@@ -46,7 +46,7 @@ function createKey_(plan) {
   if (answer.getSelectedButton() !== ui.Button.OK) return;
   const id = answer.getResponseText().trim().toLowerCase();
   if (!/^(Smile-[0-9A-F]{4}(-[0-9A-F]{4}){4}|[a-f0-9]{64})$/.test(id)) return ui.alert('Mã thiết bị không hợp lệ.');
-  const key = 'SM-' + Utilities.getUuid().replace(/-/g, '').toUpperCase();
+  const key = 'Smile-' + Utilities.getUuid().replace(/-/g, '').toUpperCase().slice(0, 20).match(/.{4}/g).join('-');
   const now = new Date();
   licenseSheet_().appendRow([id, '', '', key, '', 'ISSUED', '', plan, now.toISOString(), '', false]);
   ui.alert('Key ' + plan + ' đã tạo:\n' + key);
@@ -69,7 +69,7 @@ function startTrial_(request) {
     }
     const now = new Date();
     const expiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const key = 'TRIAL-' + Utilities.getUuid().replace(/-/g, '').toUpperCase();
+    const key = 'Smile-' + Utilities.getUuid().replace(/-/g, '').toUpperCase().slice(0, 20).match(/.{4}/g).join('-');
     licenseSheet_().appendRow([machineId, '', '', key, now.toISOString(), 'ACTIVE', now.toISOString(), 'TRIAL', now.toISOString(), expiry.toISOString(), true]);
     return signedLicense_(machineId, 'active', 'TRIAL', expiry.toISOString());
   } finally { lock.releaseLock(); }
